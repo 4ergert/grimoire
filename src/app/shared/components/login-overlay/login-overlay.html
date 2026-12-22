@@ -1,7 +1,7 @@
 @if (auth.user(); as user) {
   <main class="authenticated_view">
     @if (auth.usernameUnavailable()) {
-      <p class="auth_error" role="alert">{{ 'Your username could not be loaded. Please try signing in again.' | t }}</p>
+      <p class="auth_error username_error" role="alert">{{ 'Your username could not be loaded. Please try signing in again.' | t }}</p>
     }
     @if (auth.emailVerified() && libraryOpen()) {
       <app-game-library
@@ -39,6 +39,7 @@
         (play)="startPlaying()"
         (computer)="startPlaying(true)"
         (library)="openLibrary()"
+        (practise)="startTraining($event)"
         (logout)="logout()"
         (deleteAccount)="deleteAccount($event)"
       />

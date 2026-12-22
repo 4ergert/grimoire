@@ -1,0 +1,44 @@
+<section aria-labelledby="repertoires-title">
+  <header>
+    <div>
+      <h2 id="repertoires-title">{{ 'Your repertoires' | t }}</h2>
+      <p>{{ 'Choose a repertoire and start practising.' | t }}</p>
+    </div>
+    <button type="button" class="text_link view_all" [disabled]="pending()" (click)="openLibrary.emit()">
+      {{ 'View all' | t }} <span aria-hidden="true">→</span>
+    </button>
+  </header>
+
+  @if (loading()) {
+  <p class="state" role="status">{{ 'Please wait...' | t }}</p>
+  } @else if (error()) {
+  <p class="state error" role="alert">{{ error() | t }}</p>
+  } @else {
+  <ul>
+    @for (folder of folders(); track folder.id) {
+    <li>
+      <span class="side" [class.black]="folder.color === 'b'" aria-hidden="true">
+        <img [src]="'img/chess-pieces/' + (folder.color === 'w' ? 'white' : 'black') + '-knight.svg'" alt="" />
+      </span>
+      <div class="info">
+        <h3>{{ folder.name }}</h3>
+        <p>
+          {{ (folder.color === 'w' ? 'White' : 'Black') | t }} ·
+          {{ (folder.games.length === 1 ? '{count} variation' : '{count} variations') | t: { count: folder.games.length } }}
+        </p>
+      </div>
+      <button type="button" class="text_link practise" [disabled]="pending() || !folder.games.length"
+        [attr.aria-label]="'Practise {name}' | t: { name: folder.name }" (click)="practise.emit(folder)">
+        {{ 'Practise' | t }} <span aria-hidden="true">→</span>
+      </button>
+    </li>
+    } @empty {
+    <li class="state">{{ 'No repertoires yet.' | t }}</li>
+    }
+  </ul>
+  }
+
+  <button type="button" class="text_link new_repertoire" [disabled]="pending()" (click)="openLibrary.emit()">
+    <span aria-hidden="true">＋</span> {{ 'New repertoire' | t }}
+  </button>
+</section>

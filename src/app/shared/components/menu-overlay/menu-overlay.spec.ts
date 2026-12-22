@@ -3,6 +3,7 @@ import { Router, provideRouter } from '@angular/router';
 
 import { MenuOverlay } from './menu-overlay';
 import { I18n } from '../../i18n/i18n';
+import { GameLibrary } from '../../services/game-library';
 import { afterEach, vi } from 'vitest';
 
 describe('MenuOverlay', () => {
@@ -20,7 +21,7 @@ describe('MenuOverlay', () => {
     });
     await TestBed.configureTestingModule({
       imports: [MenuOverlay],
-      providers: [provideRouter([])],
+      providers: [provideRouter([]), { provide: GameLibrary, useValue: { list: async () => [] } }],
     }).compileComponents();
 
     fixture = TestBed.createComponent(MenuOverlay);
@@ -67,7 +68,7 @@ describe('MenuOverlay', () => {
     const buttons = element.querySelectorAll<HTMLButtonElement>('.menu_button');
 
     expect(Array.from(buttons, (button) => button.textContent?.trim())).toEqual([
-      'Create', 'Repertoire', 'Play against Stockfish', 'Settings', 'Log Out',
+      'Repertoire', 'Create', 'Stockfish', 'Settings', 'Log Out',
     ]);
     expect(buttons[0].type).toBe('button');
 
@@ -82,7 +83,7 @@ describe('MenuOverlay', () => {
     const play = vi.fn();
     component.play.subscribe(play);
 
-    element.querySelector<HTMLButtonElement>('.menu_button')!.click();
+    element.querySelectorAll<HTMLButtonElement>('.menu_button')[1].click();
     await fixture.whenStable();
 
     expect(play).toHaveBeenCalledOnce();
@@ -154,7 +155,8 @@ describe('MenuOverlay', () => {
       await fixture.whenStable();
       const text = (fixture.nativeElement as HTMLElement).textContent;
       expect(text).toContain('Willkommen zurück, Ada');
-      expect(text).toContain('Gegen Stockfish spielen');
+      expect(text).toContain('Jede Eröffnung beginnt mit einem Plan.');
+      expect(fixture.nativeElement.querySelector('[aria-label="Gegen Stockfish spielen"]')).not.toBeNull();
       expect(text).toContain('Abmelden');
       expect(text).toContain('Die E-Mail-Adresse oder das Passwort ist falsch.');
     } finally {

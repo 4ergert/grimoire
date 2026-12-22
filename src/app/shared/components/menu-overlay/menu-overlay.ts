@@ -3,17 +3,19 @@ import { CustomButton } from '../button/button';
 import { LegalFooter } from '../legal-footer/legal-footer';
 import { LanguageSwitcher } from '../language-switcher/language-switcher';
 import { TranslatePipe } from '../../i18n/translate-pipe';
+import { RepertoireOverview } from '../repertoire-overview/repertoire-overview';
+import { GameFolder } from '../../services/game-library';
 
 @Component({
   selector: 'app-menu-overlay',
-  imports: [CustomButton, LegalFooter, LanguageSwitcher, TranslatePipe],
+  imports: [CustomButton, LegalFooter, LanguageSwitcher, RepertoireOverview, TranslatePipe],
   templateUrl: './menu-overlay.html',
-  styleUrl: './menu-overlay.scss',
+  styleUrls: ['./menu-overlay.scss', './account-dialog.scss'],
 })
 /**
- * Main menu shown to a signed-in user: navigation buttons, e-mail verification prompts,
- * and a settings dialog with account deletion. It holds no auth logic and reports user
- * intent through outputs.
+ * Home page shown to a signed-in user: sidebar navigation, hero and repertoire list
+ * (or e-mail verification prompts), and a settings dialog with account deletion.
+ * It holds no auth logic and reports user intent through outputs.
  */
 export class MenuOverlay {
   /** Whether the deletion password field is shown as plain text. */
@@ -39,6 +41,8 @@ export class MenuOverlay {
   readonly computer = output<void>();
   /** Emits when the user opens the repertoire. */
   readonly library = output<void>();
+  /** Emits the folder the user wants to practise. */
+  readonly practise = output<GameFolder>();
   /** Emits the entered current password when the user confirms account deletion. */
   readonly deleteAccount = output<string>();
 

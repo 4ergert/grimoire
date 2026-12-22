@@ -1,68 +1,104 @@
-<section class="login_overlay">
-  <app-language-switcher class="overlay_lang" />
-  <header>
+<aside class="sidebar">
+  <div class="brand">
     <img src="icon/favicon.png" [attr.alt]="'Grimoire Icon' | t" />
-    <h1>Grimoire</h1>
+    <div>
+      <h1>Grimoire</h1>
+      <p>CHESS REPERTOIRE</p>
+    </div>
+  </div>
+
+  <nav [attr.aria-label]="'Main Menu' | t">
+    @if (emailVerified()) {
+    <p class="nav_title">{{ 'Your area' | t }}</p>
+    <span class="nav_item active" aria-current="page">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v10h14V10" /></svg>
+      {{ 'Home' | t }}
+    </span>
+    <button class="nav_item menu_button" type="button" [disabled]="pending()" (click)="library.emit()">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19V5a2 2 0 012-2h12v14H7a2 2 0 000 4h12" /></svg>
+      {{ 'Repertoire' | t }}
+    </button>
+    <button class="nav_item menu_button" type="button" [disabled]="pending()" (click)="play.emit()">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>
+      {{ 'Create' | t }}
+    </button>
+    <button class="nav_item menu_button" type="button" [attr.aria-label]="'Play against Stockfish' | t"
+      [title]="'Play against Stockfish' | t" [disabled]="pending()" (click)="computer.emit()">
+      <svg aria-hidden="true" viewBox="0 0 24 24">
+        <path d="M7 21h11M9 21c0-5 6-6 4-10l-4 2-3-2 6-7V2l3 3c4 4 3 10 2 16" />
+      </svg>
+      Stockfish
+    </button>
+    }
+    <button class="nav_item menu_button separated" type="button" [disabled]="pending()"
+      (click)="settings.showModal()">
+      <svg aria-hidden="true" viewBox="0 0 24 24">
+        <path d="M4 7h10M18 7h2M4 17h2M10 17h10" />
+        <circle cx="16" cy="7" r="2" />
+        <circle cx="8" cy="17" r="2" />
+      </svg>
+      {{ 'Settings' | t }}
+    </button>
+    <button class="nav_item menu_button logout" type="button" [disabled]="pending()" (click)="logout.emit()">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 17l5-5-5-5M15 12H3M15 3h6v18h-6" /></svg>
+      {{ 'Log Out' | t }}
+    </button>
+  </nav>
+</aside>
+
+<div class="content">
+  <header class="topbar">
+    <span>{{ 'Home' | t }}</span>
+    <app-language-switcher />
   </header>
 
   <p class="auth_status" role="status">
     {{ pending() ? ('Please wait...' | t) : ('Welcome back {name}' | t: { name: username() }) }}
   </p>
 
-  @if (!emailVerified()) {
-    <p>{{ 'Please verify your email address using the link in your inbox.' | t }}</p>
-    @if (verificationNotice()) {
-      <p class="auth_status" role="status">{{ verificationNotice() | t }}</p>
-    }
-    <button
-      custom-button
-      class="menu_button"
-      type="button"
-      [disabled]="pending()"
-      (click)="resendVerification.emit()"
-    >
-      {{ 'Resend verification email' | t }}
-    </button>
-    <button
-      custom-button
-      class="menu_button"
-      type="button"
-      [disabled]="pending()"
-      (click)="checkVerification.emit()"
-    >
-      {{ 'I have verified' | t }}
-    </button>
+  @if (error() && !settings.open) {
+  <p class="auth_error" role="alert">{{ error() | t }}</p>
   }
 
   @if (emailVerified()) {
-  <button custom-button class="menu_button" type="button" [disabled]="pending()" (click)="play.emit()">
-    {{ 'Create' | t }}
-  </button>
+  <section class="hero" aria-labelledby="hero-title">
+    <p class="kicker">{{ 'Your repertoire trainer' | t }}</p>
+    <h2 id="hero-title">{{ 'Every opening starts with a plan.' | t }}</h2>
+    <p>{{ 'Collect your variations and practise them move by move.' | t }}</p>
+    <button class="hero_button" type="button" [disabled]="pending()" (click)="library.emit()">
+      {{ 'Open repertoire' | t }} <span aria-hidden="true">→</span>
+    </button>
+  </section>
 
-  <button custom-button class="menu_button" type="button" [disabled]="pending()" (click)="library.emit()">
-    {{ 'Repertoire' | t }}
-  </button>
-
-  <button custom-button class="menu_button" type="button" [disabled]="pending()" (click)="computer.emit()">
-    {{ 'Play against Stockfish' | t }}
-  </button>
+  <app-repertoire-overview [pending]="pending()" (practise)="practise.emit($event)" (openLibrary)="library.emit()" />
+  } @else {
+  <section class="verification">
+    <p>{{ 'Please verify your email address using the link in your inbox.' | t }}</p>
+    @if (verificationNotice()) {
+    <p class="auth_status" role="status">{{ verificationNotice() | t }}</p>
+    }
+    <button custom-button type="button" [disabled]="pending()" (click)="resendVerification.emit()">
+      {{ 'Resend verification email' | t }}
+    </button>
+    <button custom-button type="button" [disabled]="pending()" (click)="checkVerification.emit()">
+      {{ 'I have verified' | t }}
+    </button>
+  </section>
   }
 
-  <button custom-button class="menu_button" type="button" [disabled]="pending()" (click)="settings.showModal()">
-    {{ 'Settings' | t }}
-  </button>
+  <footer class="page_footer">
+    <p>Grimoire · {{ 'Learn openings. Play with confidence.' | t }}</p>
+    <app-legal-footer />
+  </footer>
+</div>
 
-  <button custom-button class="menu_button" type="button" [disabled]="pending()" (click)="logout.emit()">
-    {{ 'Log Out' | t }}
-  </button>
-
-  <dialog
-    #settings
-    aria-labelledby="settings-title"
-    (cancel)="pending() ? $event.preventDefault() : closeSettings(settings, deleteForm, deletion)"
-  >
-    <h2 id="settings-title">{{ 'Settings' | t }}</h2>
-    <details #deletion class="account-deletion">
+<dialog
+  #settings
+  aria-labelledby="settings-title"
+  (cancel)="pending() ? $event.preventDefault() : closeSettings(settings, deleteForm, deletion)"
+>
+  <h2 id="settings-title">{{ 'Settings' | t }}</h2>
+  <details #deletion class="account-deletion">
     <summary>{{ 'Delete account' | t }}</summary>
     <p>
       {{ 'Permanently delete your account, profile, and all saved folders and games. This cannot be undone. Enter your current password to confirm.' | t }}
@@ -117,9 +153,3 @@
       {{ 'Back' | t }}
     </button>
   </dialog>
-
-  @if (error() && !settings.open) {
-  <p class="auth_error" role="alert">{{ error() | t }}</p>
-  }
-  <app-legal-footer />
-</section>

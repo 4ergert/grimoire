@@ -344,8 +344,9 @@ the game automatically rather than requiring a draw claim.
 
 ## Saving, replaying, and deleting games
 
-Open **Repertoire** from the menu to create named folders and browse their
-games. You can also create a folder from the save screen.
+The signed-in home page lists your folders; select **Practise** to train one, or
+**View all** to manage them. Open **Repertoire** from the sidebar to create named
+folders and browse their games. You can also create a folder from the save screen.
 
 To save a game:
 
@@ -374,8 +375,8 @@ deletion fails, the folder stays listed and an error is displayed.
 ## Folder training
 
 Choose **White** or **Black** in the folder's color selector when creating it.
-Expand a folder and select **drill**; training starts immediately with the
-folder's color.
+Expand a folder and select **drill** (or select **Practise** on the home page);
+training starts immediately with the folder's color.
 
 - Games are shuffled, with each game practised once per round.
 - You play the folder's color; opponent moves follow the PGN automatically.
@@ -551,7 +552,8 @@ Dialogs use the native `<dialog>` element opened with `showModal()`.
 | [play-ground/sessions/](./src/app/shared/components/play-ground/sessions/) | Game, replay and training state: legal moves, history, comments, PGN, outcome |
 | [game-library/](./src/app/shared/components/game-library/) | Folder browser, save forms, and deletion confirmation |
 | [login-overlay/](./src/app/shared/components/login-overlay/) | Authentication forms and navigation between menu, library, and board |
-| [menu-overlay/](./src/app/shared/components/menu-overlay/) | Signed-in menu and account settings |
+| [menu-overlay/](./src/app/shared/components/menu-overlay/) | Signed-in home page: sidebar navigation, hero, and account settings |
+| [repertoire-overview/](./src/app/shared/components/repertoire-overview/) | Folder list on the home page with direct training start |
 | [services/](./src/app/shared/services/) | Firebase authentication, game-library access, and board color themes |
 | [public/img/chess-pieces/](./public/img/chess-pieces/) | One transparent SVG per piece and color |
 | [legal/](./src/app/pages/legal/) | Public legal page drafts |

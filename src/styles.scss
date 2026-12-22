@@ -1,5 +1,11 @@
 @use 'styles/fonts';
 
+:root {
+  --primary: #2a2a2a;
+  --secondary: #c0c0c0;
+  --accent: #ffdfbc;
+}
+
 body {
   margin: 0;
   box-sizing: border-box;
@@ -10,7 +16,8 @@ body {
   align-items: center;
 }
 
-body:has(app-legal) {
+body:has(app-legal),
+body:has(app-menu-overlay) {
   margin: 0;
   padding: 0;
 }

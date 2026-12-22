@@ -27,7 +27,8 @@
         <ul>
           @for (game of folder.games; track game.id) {
           <li class="saved-game">
-            <button custom-button type="button" class="text_button" [disabled]="pending()" (click)="openGame.emit(game.pgn)">
+            <button custom-button type="button" class="text_button" [disabled]="pending()"
+              (click)="openGame.emit(game.pgn)">
               {{ game.name }}
             </button>
             <button custom-button type="button" class="delete-game" [disabled]="pending()"
@@ -39,7 +40,8 @@
               </svg>
             </button>
             @if (deletion?.folderId === folder.id && deletion?.gameId === game.id) {
-            <div class="delete-confirmation" role="group" [attr.aria-label]="'Confirm deletion of {name}' | t: { name: game.name }">
+            <div class="delete-confirmation" role="group"
+              [attr.aria-label]="'Confirm deletion of {name}' | t: { name: game.name }">
               <p>{{ 'Delete "{name}" permanently?' | t: { name: game.name } }}</p>
               <div class="delet_section">
                 <button custom-button type="button" [disabled]="pending()" (click)="deleteGame()">
@@ -63,13 +65,14 @@
             {{ 'new line' | t }}
           </button>
           @if (deleteFolderTarget() === folder.id) {
-          <div class="delete-confirmation" role="group" [attr.aria-label]="'Confirm deletion of folder {name}' | t: { name: folder.name }">
+          <div class="delete-confirmation" role="group"
+            [attr.aria-label]="'Confirm deletion of folder {name}' | t: { name: folder.name }">
             <p>
               {{
-                (folder.games.length === 1
-                  ? 'Delete folder "{name}" with {count} game permanently?'
-                  : 'Delete folder "{name}" with {count} games permanently?')
-                | t: { name: folder.name, count: folder.games.length }
+              (folder.games.length === 1
+              ? 'Delete folder "{name}" with {count} game permanently?'
+              : 'Delete folder "{name}" with {count} games permanently?')
+              | t: { name: folder.name, count: folder.games.length }
               }}
             </p>
             <div class="delet_section">

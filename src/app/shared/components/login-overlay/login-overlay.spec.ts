@@ -140,7 +140,7 @@ describe('LoginOverlay', () => {
     auth.user.set(user);
     await fixture.whenStable();
     const element: HTMLElement = fixture.nativeElement;
-    expect(element.textContent).not.toContain('Play against Stockfish');
+    expect(element.textContent).not.toContain('Stockfish');
     component.startPlaying(true);
     component.openLibrary();
     component.openReplay('1. e4 *');
@@ -159,7 +159,7 @@ describe('LoginOverlay', () => {
       .find((button) => button.textContent?.trim() === 'I have verified')!;
     check.click();
     await fixture.whenStable();
-    expect(element.textContent).toContain('Play against Stockfish');
+    expect(element.textContent).toContain('Stockfish');
     expect(element.textContent).not.toContain('I have verified');
     component.startPlaying(true);
     expect(component.isPlaying()).toBe(true);
@@ -295,7 +295,7 @@ describe('LoginOverlay', () => {
     expect(component.computerGame()).toBe(false);
     expect(element.textContent).not.toContain('Play as White');
     await click('Main Menu');
-    await click('Play against Stockfish');
+    await click('Stockfish');
     expect(component.computerGame()).toBe(true);
     expect(element.textContent).toContain('Play as White');
     expect(element.textContent).toContain('Play as Black');
@@ -376,6 +376,16 @@ describe('LoginOverlay', () => {
     expect(element.querySelector('[aria-label="e4 White Pawn"]')).not.toBeNull();
     expect(element.querySelector('[data-square="e7"]')?.classList.contains('selected')).toBe(true);
     expect(element.querySelector('.move-history')?.textContent).toContain('e4');
+  });
+
+  it('starts training directly from the repertoire list on the home page', async () => {
+    auth.user.set({ displayName: 'Test User', email: 'test@example.com' });
+    await fixture.whenStable();
+    const element: HTMLElement = fixture.nativeElement;
+    element.querySelector<HTMLButtonElement>('app-repertoire-overview .practise')!.click();
+    await fixture.whenStable();
+    expect(element.querySelector('app-menu-overlay')).toBeNull();
+    expect(element.textContent).toContain('Playing Black');
   });
 
   it('should launch folder training from the menu, play Black and return to normal play', async () => {
