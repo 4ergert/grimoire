@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
-import { Chess } from 'chess.js';
 import { tr } from '../../../i18n/i18n';
+import { GameSession, GameTurn } from './game-session';
 
 /** Read-only playback state of a saved PGN. */
 export class ReplaySession {
@@ -10,17 +10,25 @@ export class ReplaySession {
   readonly index = signal(0);
   /** SAN of each move of the loaded game. */
   readonly moves = signal<string[]>([]);
+  /** The moves grouped by full-move number, as in {@link GameSession.history}. */
+  readonly history = signal<GameTurn[]>([]);
+  /** Per turn, the index into {@link ReplaySession.positions} after each side's move. */
+  readonly historyPlys = signal<{ white: number | null; black: number | null }[]>([]);
+  /** Saved comments keyed by full-move number. */
+  readonly comments = signal<Record<number, string>>({});
   /** Translated load error, or an empty string when there is none. */
   readonly error = signal('');
 
   /** Loads the PGN and rewinds to the start. On failure the session is cleared and {@link ReplaySession.error} is set instead of throwing. */
   load(pgn: string): void {
     try {
-      const replay = new Chess();
-      replay.loadPgn(pgn);
-      const moves = replay.history({ verbose: true });
-      this.positions.set([moves[0]?.before ?? replay.fen(), ...moves.map((move) => move.after)]);
-      this.moves.set(moves.map((move) => move.san));
+      const game = new GameSession();
+      game.loadPgn(pgn);
+      this.positions.set(game.positions());
+      this.moves.set(game.timelineMoves());
+      this.history.set(game.history());
+      this.historyPlys.set(game.historyPlys());
+      this.comments.set(game.comments());
       this.index.set(0);
       this.error.set('');
     } catch (error) {
@@ -34,6 +42,9 @@ export class ReplaySession {
   clear(): void {
     this.positions.set([]);
     this.moves.set([]);
+    this.history.set([]);
+    this.historyPlys.set([]);
+    this.comments.set({});
     this.index.set(0);
     this.error.set('');
   }

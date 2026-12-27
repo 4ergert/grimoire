@@ -357,9 +357,10 @@ To save a game:
 Opening the save screen preserves the current board while you choose a folder.
 Saving creates a new entry; it does not overwrite an existing game.
 
-Expand a folder and select a game's **Replay** button. Use the move toolbar
-(start, previous, next, end) to navigate the saved positions. Replay does not
-modify the PGN and does not display comments.
+Expand a folder and select a game's **Replay** button. The history shows the game
+with White's and Black's moves per turn, including saved comments (read-only).
+Select a move or use the move toolbar (start, previous, next, end) to navigate the
+saved positions. Replay does not modify the PGN.
 
 **Create** at the bottom left of an expanded folder closes the repertoire and
 opens Create mode, like **Create** in the main menu.

@@ -11,7 +11,6 @@ describe('MoveHistory comments', () => {
     fixture = TestBed.createComponent(MoveHistory);
     element = fixture.nativeElement;
     fixture.componentRef.setInput('replaying', false);
-    fixture.componentRef.setInput('replayMoves', []);
     fixture.componentRef.setInput('canSave', true);
     fixture.componentRef.setInput('history', [{ number: 1, white: 'e4', black: 'e5' }]);
     fixture.componentRef.setInput('historyPlys', [{ white: 1, black: 2 }]);
@@ -67,7 +66,6 @@ describe('MoveHistory PGN copy', () => {
     fixture = TestBed.createComponent(MoveHistory);
     element = fixture.nativeElement;
     fixture.componentRef.setInput('replaying', false);
-    fixture.componentRef.setInput('replayMoves', []);
     fixture.componentRef.setInput('canSave', true);
     fixture.componentRef.setInput('history', [{ number: 1, white: 'e4', black: '' }]);
     fixture.componentRef.setInput('historyPlys', [{ white: 1, black: null }]);
@@ -118,7 +116,6 @@ describe('MoveHistory PGN copy', () => {
 
   it('is offered while replaying a saved game', () => {
     fixture.componentRef.setInput('replaying', true);
-    fixture.componentRef.setInput('replayMoves', ['e4', 'e5']);
     fixture.componentRef.setInput('pgn', '1. e4 e5 *');
     fixture.detectChanges();
 

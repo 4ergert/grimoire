@@ -15,7 +15,7 @@ import { tr } from '../../../../i18n/i18n';
 import { TranslatePipe } from '../../../../i18n/translate-pipe';
 
 /**
- * Move list of a game, either as a table of turns or as a plain list of replay moves.
+ * Move list of a game as a table of turns with White's and Black's move.
  *
  * Optionally offers move navigation, per-turn comments, PGN import (when empty), saving and copying the PGN.
  */
@@ -33,13 +33,7 @@ import { TranslatePipe } from '../../../../i18n/translate-pipe';
           </button>
         }
       </header>
-      @if (replaying()) {
-        <ol>
-          @for (move of replayMoves(); track $index) {
-            <li>{{ move }}</li>
-          }
-        </ol>
-      } @else if (history().length) {
+      @if (history().length) {
         <table>
           <thead>
             <tr>
@@ -151,7 +145,7 @@ import { TranslatePipe } from '../../../../i18n/translate-pipe';
           <p>{{ 'No moves yet.' | t }}</p>
         }
       }
-      @if (pgn() && (replaying() ? replayMoves().length : history().length)) {
+      @if (pgn() && history().length) {
         <footer class="move-history-footer">
           <button class="save_button" type="button" (click)="copyPgn()">
             {{ copyLabel() | t }}
@@ -180,11 +174,9 @@ export class MoveHistory {
         : tr('Copy PGN');
   });
   private readonly commentInput = viewChild<ElementRef<HTMLInputElement>>('commentInput');
-  /** Shows the plain `replayMoves` list instead of the turn table and hides saving. */
+  /** Whether a saved game is replayed; hides saving. */
   readonly replaying = input.required<boolean>();
-  /** SAN moves displayed while `replaying` is true. */
-  readonly replayMoves = input.required<string[]>();
-  /** Turns of the current game. */
+  /** Turns of the current or replayed game. */
   readonly history = input.required<GameTurn[]>();
   /** Per turn, the 1-based ply of each side's move, parallel to `history`; emitted by `navigate`. */
   readonly historyPlys = input.required<{ white: number | null; black: number | null }[]>();

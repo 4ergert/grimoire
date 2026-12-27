@@ -416,6 +416,29 @@ describe('PlayGround', () => {
     expect(component.moveHistory()).toEqual([]);
   });
 
+  it('shows a replayed game as turns with clickable half moves and its comments', async () => {
+    fixture.componentRef.setInput('replayPgn', '1. e4 e5 {Open game} 2. Nf3 *');
+    await fixture.whenStable();
+    const element: HTMLElement = fixture.nativeElement;
+    const rows = element.querySelectorAll('.move-history tbody tr:not(.comment-row)');
+    const links = element.querySelectorAll<HTMLButtonElement>('.move-history .move-link');
+
+    expect(
+      Array.from(rows, (row) => Array.from(row.children, (cell) => cell.textContent?.trim())),
+    ).toEqual([
+      ['1.', 'e4', 'e5'],
+      ['2.', 'Nf3', ''],
+    ]);
+    expect(element.querySelector('.comment-text')?.textContent?.trim()).toBe('Open game');
+    expect(element.querySelector('.comment-button')).toBeNull();
+
+    links[1].click();
+    await fixture.whenStable();
+    expect(component.replayIndex()).toBe(2);
+    expect(links[1].getAttribute('aria-pressed')).toBe('true');
+    expect(component.moveHistory()).toEqual([]);
+  });
+
   it('should replay a saved setup position including castling', async () => {
     position('r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1');
     move('e1', 'g1');

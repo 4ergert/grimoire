@@ -66,13 +66,15 @@
   </div>
   }
   <app-opening-name [positions]="openingPositions()" />
-  <app-move-history [replaying]="isReplaying" [replayMoves]="replayMoves()" [history]="moveHistory()"
+  <app-move-history [replaying]="isReplaying" [history]="isReplaying ? replay.history() : moveHistory()"
     [pgn]="exportPgn()"
-    [historyPlys]="game.historyPlys()" [showSave]="!guest()" [canSave]="!!moveHistory().length && promotion() === null"
+    [historyPlys]="isReplaying ? replay.historyPlys() : game.historyPlys()" [showSave]="!guest()"
+    [canSave]="!!moveHistory().length && promotion() === null"
     [showImport]="mode() === 'play' && !computerGame()" [importError]="pgnImportError() | t"
-    [showNavigation]="canNavigate()" [currentPly]="game.cursor()" [comments]="comments()"
+    [showNavigation]="isReplaying || canNavigate()" [currentPly]="isReplaying ? replayIndex() : game.cursor()"
+    [comments]="isReplaying ? replay.comments() : comments()"
     [allowComments]="canNavigate()" (save)="save()" (commentChange)="setComment($event)"
-    (importPgn)="importPgn($event)" (navigate)="game.navigate($event)" />
+    (importPgn)="importPgn($event)" (navigate)="isReplaying ? replayIndex.set($event) : game.navigate($event)" />
   @if (mode() === 'replay' && replayPositions().length) {
   <app-replay-controls [index]="replayIndex()" [moves]="replayMoves()" (navigate)="replayIndex.set($event)" />
   } @else if (canNavigate()) {
