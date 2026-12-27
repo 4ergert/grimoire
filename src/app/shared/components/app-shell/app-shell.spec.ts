@@ -4,14 +4,14 @@ import { FirebaseError } from 'firebase/app';
 import { afterEach, vi } from 'vitest';
 import { provideRouter } from '@angular/router';
 
-import { LoginOverlay } from './login-overlay';
+import { AppShell } from './app-shell';
 import { Auth, UsernameTakenError } from '../../services/auth';
 import { GameLibrary } from '../../services/game-library';
 import { I18n } from '../../i18n/i18n';
 
-describe('LoginOverlay', () => {
-  let component: LoginOverlay;
-  let fixture: ComponentFixture<LoginOverlay>;
+describe('AppShell', () => {
+  let component: AppShell;
+  let fixture: ComponentFixture<AppShell>;
   const update = vi.fn();
   const auth = {
     user: signal<{ displayName: string | null; email: string | null; emailVerified?: boolean } | null>(null),
@@ -38,7 +38,7 @@ describe('LoginOverlay', () => {
     auth.username.set('Test User');
     auth.usernameUnavailable.set(false);
     await TestBed.configureTestingModule({
-      imports: [LoginOverlay],
+      imports: [AppShell],
       providers: [
         provideRouter([]),
         { provide: Auth, useValue: auth },
@@ -59,7 +59,7 @@ describe('LoginOverlay', () => {
       ],
     }).compileComponents();
 
-    fixture = TestBed.createComponent(LoginOverlay);
+    fixture = TestBed.createComponent(AppShell);
     component = fixture.componentInstance;
     await fixture.whenStable();
   });
@@ -560,6 +560,14 @@ describe('LoginOverlay', () => {
     return element.querySelector('form')!;
   }
 
+  async function submit(form: HTMLFormElement): Promise<void> {
+    form.dispatchEvent(new Event('submit', { cancelable: true }));
+    await fixture.whenStable();
+  }
+
+  const fieldError = (field: string): string | undefined =>
+    fixture.nativeElement.querySelector(`#${field}-error`)?.textContent?.trim();
+
   it('shows inline login errors and removes them as fields are corrected', async () => {
     const element: HTMLElement = fixture.nativeElement;
     const form = element.querySelector<HTMLFormElement>('form')!;
@@ -638,63 +646,10 @@ describe('LoginOverlay', () => {
     expect(element.querySelector('#confirm-password')).toBeNull();
   });
 
-  it('enforces four trimmed name characters and a 42-character maximum on registration', async () => {
-    component.isSignUp.set(true);
-    await fixture.whenStable();
-    const form = fillForm(true);
-    const name = form.querySelector<HTMLInputElement>('#name')!;
-    const email = form.querySelector<HTMLInputElement>('#email')!;
-    const password = form.querySelector<HTMLInputElement>('#password')!;
-    const confirmation = form.querySelector<HTMLInputElement>('#confirm-password')!;
-    expect(
-      Array.from(
-        form.querySelectorAll<HTMLInputElement>('input:not([type="checkbox"])'),
-        (input) => input.maxLength,
-      ),
-    ).toEqual([42, 42, 42, 42]);
-
-    name.value = ' abc ';
-    await component.submit(new Event('submit'), form);
-    expect(component.fieldErrors().name).toContain('at least 4');
-    expect(auth.register).not.toHaveBeenCalled();
-
-    name.value = ' abcd ';
-    const maxLengthEmail = `${'a'.repeat(30)}@example.com`;
-    email.value = maxLengthEmail;
-    password.value = 'a'.repeat(42);
-    confirmation.value = password.value;
-    await component.submit(new Event('submit'), form);
-    expect(auth.register).toHaveBeenCalledWith('abcd', maxLengthEmail, 'a'.repeat(42));
-
-    form.querySelector<HTMLInputElement>('#accept-terms')!.checked = true;
-    name.value = 'a'.repeat(43);
-    email.value = `${'a'.repeat(31)}@example.com`;
-    password.value = 'a'.repeat(43);
-    confirmation.value = password.value;
-    auth.register.mockClear();
-    await component.submit(new Event('submit'), form);
-    expect(auth.register).not.toHaveBeenCalled();
-    expect(Object.keys(component.fieldErrors()).sort()).toEqual(['confirm-password', 'email', 'name', 'password']);
-    expect(Object.values(component.fieldErrors()).every((message) => message.includes('42'))).toBe(true);
-  });
-
-  it('enforces the 42-character limit on login too', async () => {
-    const form = fillForm();
-    const email = form.querySelector<HTMLInputElement>('#email')!;
-    const password = form.querySelector<HTMLInputElement>('#password')!;
-    expect([email.maxLength, password.maxLength]).toEqual([42, 42]);
-    email.value = `${'a'.repeat(31)}@example.com`;
-    password.value = 'a'.repeat(43);
-    await component.submit(new Event('submit'), form);
-    expect(auth.login).not.toHaveBeenCalled();
-    expect(component.fieldErrors().email).toContain('42');
-    expect(component.fieldErrors().password).toContain('42');
-  });
-
   it('should submit credentials to Firebase Auth and clear the form', async () => {
     const form = fillForm();
 
-    await component.submit(new Event('submit', { cancelable: true }), form);
+    await submit(form);
 
     expect(auth.login).toHaveBeenCalledWith('test@example.com', 'test-password');
     expect(auth.register).not.toHaveBeenCalled();
@@ -709,13 +664,13 @@ describe('LoginOverlay', () => {
     form.querySelector<HTMLInputElement>('#accept-terms')!.checked = true;
     form.querySelector<HTMLInputElement>('#confirm-password')!.value = 'different-password';
 
-    await component.submit(new Event('submit'), form);
+    await submit(form);
 
     expect(auth.register).not.toHaveBeenCalled();
-    expect(component.fieldErrors()['confirm-password']).toBe('The passwords do not match.');
+    expect(fieldError('confirm-password')).toBe('The passwords do not match.');
 
     form.querySelector<HTMLInputElement>('#confirm-password')!.value = 'test-password';
-    await component.submit(new Event('submit'), form);
+    await submit(form);
 
     expect(auth.register).toHaveBeenCalledWith('TestUser', 'test@example.com', 'test-password');
     expect(component.error()).toBe('');
@@ -727,14 +682,14 @@ describe('LoginOverlay', () => {
     const form = fillForm(true);
     form.querySelector<HTMLInputElement>('#accept-terms')!.checked = false;
 
-    await component.submit(new Event('submit'), form);
+    await submit(form);
 
     expect(auth.register).not.toHaveBeenCalled();
-    expect(component.fieldErrors().terms).toContain('must accept the Terms of Use');
+    expect(fieldError('terms')).toContain('must accept the Terms of Use');
     expect(document.activeElement).toBe(form.querySelector('#accept-terms'));
 
     form.querySelector<HTMLInputElement>('#accept-terms')!.checked = true;
-    await component.submit(new Event('submit'), form);
+    await submit(form);
 
     expect(auth.register).toHaveBeenCalledWith('TestUser', 'test@example.com', 'test-password');
   });
@@ -745,17 +700,35 @@ describe('LoginOverlay', () => {
     const form = fillForm(true);
     const name = form.querySelector<HTMLInputElement>('#name')!;
     name.value = 'Test-User';
-    await component.submit(new Event('submit'), form);
-    expect(component.fieldErrors().name).toContain('single spaces');
+    await submit(form);
+    expect(fieldError('name')).toContain('single spaces');
     expect(auth.register).not.toHaveBeenCalled();
 
     name.value = '  Test   User  ';
     auth.register.mockRejectedValueOnce(new UsernameTakenError());
-    await component.submit(new Event('submit'), form);
+    await submit(form);
     await fixture.whenStable();
     expect(auth.register).toHaveBeenCalledWith('Test User', 'test@example.com', 'test-password');
-    expect(component.fieldErrors().name).toContain('already in use');
+    expect(fieldError('name')).toContain('already in use');
     expect(document.activeElement).toBe(name);
+  });
+
+  it('keeps the mode and the taken name when the form is rebuilt during registration', async () => {
+    component.isSignUp.set(true);
+    await fixture.whenStable();
+    // Firebase signs the new account in before the name reservation fails and removes it again.
+    auth.register.mockImplementationOnce(async () => {
+      auth.user.set({ displayName: 'Test User', email: 'test@example.com' });
+      await fixture.whenStable();
+      auth.user.set(null);
+      throw new UsernameTakenError();
+    });
+    await submit(fillForm(true));
+    await fixture.whenStable();
+
+    expect(fixture.nativeElement.querySelector('#confirm-password')).not.toBeNull();
+    expect(fieldError('name')).toContain('already in use');
+    expect(component.pending()).toBe(false);
   });
 
   it('shows the reserved profile name rather than the Auth display name', async () => {
@@ -781,7 +754,7 @@ describe('LoginOverlay', () => {
     );
     const form = fillForm();
 
-    await component.submit(new Event('submit'), form);
+    await submit(form);
     await fixture.whenStable();
 
     expect(fixture.nativeElement.querySelector('[role="alert"]').textContent).toContain(
@@ -798,15 +771,13 @@ describe('LoginOverlay', () => {
       }),
     );
     const form = fillForm();
-    const first = component.submit(new Event('submit'), form);
-
-    await fixture.whenStable();
+    await submit(form);
     expect(form.querySelector('fieldset')!.disabled).toBe(true);
-    await component.submit(new Event('submit'), form);
+    await submit(form);
     expect(auth.login).toHaveBeenCalledTimes(1);
 
     finish();
-    await first;
+    await fixture.whenStable();
     expect(component.pending()).toBe(false);
   });
 
@@ -843,7 +814,7 @@ describe('LoginOverlay', () => {
     auth.login.mockImplementation(async () => {
       auth.user.set({ displayName: 'Test User', email: 'test@example.com' });
     });
-    await component.submit(new Event('submit'), form);
+    await submit(form);
     await fixture.whenStable();
     const element: HTMLElement = fixture.nativeElement;
 

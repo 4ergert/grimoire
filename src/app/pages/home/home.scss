@@ -245,13 +245,23 @@ nav {
   }
 
   .brand {
-    padding-bottom: 8px;
+    padding-bottom: 0;
+    border-bottom: 0;
   }
 
+  // Tab bar at the bottom that scrolls sideways when the entries do not fit.
   nav {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 3;
     flex-direction: row;
-    flex-wrap: wrap;
-    padding-top: 8px;
+    overflow-x: auto;
+    padding: 6px 8px;
+    border-top: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
+    background: #14191d;
+    scrollbar-width: none;
   }
 
   .nav_title {
@@ -259,7 +269,23 @@ nav {
   }
 
   .nav_item {
-    padding: 8px 10px;
+    // About four and a half entries fit a phone; the cut-off one shows that the bar scrolls.
+    flex: 1 0 min(22%, 88px);
+    flex-direction: column;
+    gap: 4px;
+    padding: 6px 8px;
+    border-top: 3px solid transparent;
+    border-left: 0;
+    font-size: 11px;
+    white-space: nowrap;
+
+    &:focus-visible {
+      outline-offset: -2px;
+    }
+  }
+
+  .nav_item.active {
+    border-top-color: var(--accent);
   }
 
   .separated,
@@ -267,8 +293,9 @@ nav {
     margin-top: 0;
   }
 
+  // Keeps the end of the page clear of the fixed tab bar.
   .content {
-    padding: 16px 16px 24px;
+    padding: 16px 16px 96px;
   }
 
   .hero {
