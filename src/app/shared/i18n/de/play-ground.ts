@@ -2,7 +2,6 @@ export const DE_PLAYGROUND: Record<string, string> = {
   // Play ground
   'Chess playground': 'Schachspielfeld',
   'Practice your repertoire': 'Übe dein Repertoire',
-  Replay: 'Wiedergabe',
   'Analyse position': 'Stellung analysieren',
   'Retry engine': 'Engine erneut starten',
   'This PGN could not be loaded.': 'Dieses PGN konnte nicht geladen werden.',

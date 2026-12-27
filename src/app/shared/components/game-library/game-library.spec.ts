@@ -57,7 +57,7 @@ describe('GameLibrary component', () => {
     const element: HTMLElement = fixture.nativeElement;
     expect(element.querySelector('summary')?.textContent).toContain('Training');
     element.querySelector<HTMLButtonElement>('li button')!.click();
-    expect(open).toHaveBeenCalledWith('1. e4 *');
+    expect(open).toHaveBeenCalledWith({ folderId: 'folder-1', gameId: 'game-1', pgn: '1. e4 *' });
     component.selectedFolder.set('folder-1');
     await component.save('My game');
     expect(library.save).toHaveBeenCalledWith('folder-1', 'My game', '1. d4 *');

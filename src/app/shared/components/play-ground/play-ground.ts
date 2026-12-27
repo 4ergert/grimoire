@@ -17,7 +17,7 @@ import { GameFolder } from '../../services/game-library';
 import { TrainingSession } from './sessions/training-session';
 import { ChessBoard } from './components/chess-board/chess-board';
 import { GameSession } from './sessions/game-session';
-import { ReplaySession } from './sessions/replay-session';
+import { parsePgn, writePgn } from './sessions/move-tree';
 import { GameControls } from './components/game-controls/game-controls';
 import { ReplayControls } from './components/replay-controls/replay-controls';
 import { Promotion, PromotionControls } from './components/promotion-controls/promotion-controls';
@@ -34,8 +34,8 @@ import {
 } from './components/stockfish-panel/stockfish-panel';
 
 /**
- * Chessboard workspace that hosts three modes: free play (local or against Stockfish),
- * PGN replay and opening training. It owns the sessions and engine state, and delegates
+ * Chessboard workspace that hosts two modes: free play (local, against Stockfish or on an opened
+ * saved game) and opening training. It owns the sessions and engine state, and delegates
  * rendering of the board, controls and dialogs to child components.
  */
 @Component({
@@ -74,8 +74,10 @@ export class PlayGround {
   readonly choosingEngineSide = computed(
     () => this.computerGame() && this.mode() === 'play' && !this.engineSideChosen(),
   );
-  /** PGN of a saved game to replay; an empty string means no replay is requested. */
-  readonly replayPgn = input('');
+  /** A saved game to open for viewing and editing; each new object loads it again. */
+  readonly openedGame = input<{ pgn: string } | null>(null);
+  /** The PGN currently stored for the opened game; empty if it was not saved since opening. */
+  readonly storedPgn = input('');
   /** Folder whose games are practised; when set, the component is in training mode. */
   readonly trainingFolder = input<GameFolder | null>(null);
   /** Active training round; `null` until one has started successfully. */
@@ -86,22 +88,33 @@ export class PlayGround {
   readonly pgnImportError = signal('');
   /** Emits the PGN of the current game when the user saves it. */
   readonly saveGame = output<string>();
+  /** Emits the PGN of the opened game when the user saves its changes. */
+  readonly updateGame = output<string>();
   /** Emits when the user leaves for the menu. */
   readonly back = output<void>();
   /** Emits when the user asks to log out. */
   readonly logout = output<void>();
   /** Whether a save request is in flight. */
   readonly pending = input(false);
-  /** PGN replay state; its positions, index, moves and error are exposed below. */
-  readonly replay = new ReplaySession();
-  readonly replayPositions = this.replay.positions;
-  readonly replayIndex = this.replay.index;
-  readonly replayMoves = this.replay.moves;
-  readonly replayError = this.replay.error;
+  /** Translated message if the opened game could not be loaded; empty otherwise. */
+  readonly loadError = signal('');
+  /** Whether the board shows an opened saved game whose changes can be written back. */
+  readonly editingSaved = signal(false);
   /** Whether the board is shown from Black's side. */
   readonly flipped = signal(false);
   /** Session of the free-play / engine game being played. */
   readonly game = new GameSession();
+  /** The stored PGN in the form the session would export it, to detect changes. */
+  private readonly savedPgn = computed(() => {
+    const pgn = this.storedPgn() || this.openedGame()?.pgn;
+    if (!pgn) return '';
+    try {
+      return writePgn(parsePgn(pgn));
+    } catch {
+      return '';
+    }
+  });
+  readonly hasChanges = computed(() => this.editingSaved() && this.game.pgnText() !== this.savedPgn());
   /** `opponent` is only valid in an engine game in play mode; changed through `setEngineMode()`. */
   readonly engineMode = signal<EngineMode>('off');
   /** Whether engine analysis is shown; while the engine is the opponent it can be toggled on top. */
@@ -112,14 +125,8 @@ export class PlayGround {
   readonly engineStrength = signal(5);
   /** Translated message of an engine move that could not be played; empty otherwise. */
   readonly engineError = signal('');
-  /** Active mode: training wins over replay, which wins over free play. */
-  readonly mode = computed<'play' | 'replay' | 'training'>(() =>
-    this.trainingFolder()
-      ? 'training'
-      : this.replayPositions().length || this.replayError()
-        ? 'replay'
-        : 'play',
-  );
+  /** Active mode: training wins over free play. */
+  readonly mode = computed<'play' | 'training'>(() => (this.trainingFolder() ? 'training' : 'play'));
   /** Local free play keeps the engine in analysis mode permanently. */
   readonly alwaysAnalyse = computed(() => !this.computerGame() && this.mode() === 'play');
   /** True after a finished engine game was opened for analysis. */
@@ -166,18 +173,14 @@ export class PlayGround {
     const training = this.training();
     if (training) return training.position();
     if (this.trainingFolder()) return new Chess().fen();
-    const positions = this.replayPositions();
-    return positions.length ? positions[this.replayIndex()] : this.game.position();
+    return this.game.position();
   });
   /** Positions from the start up to the one on display, used to detect the opening name. */
   readonly openingPositions = computed(() => {
     const training = this.training();
     if (training) return training.positions();
     if (this.trainingFolder()) return [this.displayPosition()];
-    const positions = this.replayPositions();
-    return positions.length
-      ? positions.slice(0, this.replayIndex() + 1)
-      : this.game.positions().slice(0, this.game.cursor() + 1);
+    return this.game.positions().slice(0, this.game.cursor() + 1);
   });
   /** Piece grid of the displayed position, as returned by chess.js. */
   readonly board = computed(() => new Chess(this.displayPosition()).board());
@@ -221,13 +224,25 @@ export class PlayGround {
       if (folder) untracked(() => this.startTraining(folder.color));
     });
     effect(() => {
-      const pgn = this.replayPgn();
-      if (!pgn) return;
-      this.setEngineMode('off');
-      this.replay.load(pgn);
-      this.selected.set(null);
-      this.promotion.set(null);
+      const opened = this.openedGame();
+      untracked(() => {
+        if (opened) this.openSavedGame(opened.pgn);
+        else if (this.editingSaved()) this.restart();
+      });
     });
+  }
+
+  /** Loads a saved game at its start position, ready to add variations. */
+  private openSavedGame(pgn: string): void {
+    this.restart();
+    try {
+      this.game.loadPgn(pgn);
+      this.game.navigate(0);
+      this.editingSaved.set(true);
+    } catch (error) {
+      console.error('Saved PGN could not be loaded', error);
+      this.loadError.set(tr('This saved PGN could not be loaded.'));
+    }
   }
 
   /**
@@ -346,10 +361,15 @@ export class PlayGround {
   save(): void {
     this.saveGame.emit(this.game.pgn());
   }
+  /** Emits the opened game with all its variations through `updateGame`. */
+  update(): void {
+    this.updateGame.emit(this.game.pgn());
+  }
   /** Replaces the current game with the given PGN; invalid input sets `pgnImportError`. */
   importPgn(pgn: string): void {
     try {
       this.game.loadPgn(pgn);
+      this.editingSaved.set(false);
       this.pgnImportError.set('');
       this.clearSelection();
     } catch (error) {
@@ -358,14 +378,10 @@ export class PlayGround {
     }
   }
   readonly moveHistory = this.game.history;
-  readonly comments = this.game.comments;
-  /** PGN offered for export: the replayed game in replay mode, otherwise the current game. */
-  readonly exportPgn = computed(() =>
-    this.mode() === 'replay' ? this.replayPgn() : this.game.pgnText(),
-  );
-  /** Stores the comment of a full move (turn) of the current game. */
-  setComment(event: { turn: number; text: string }): void {
-    this.game.setComment(event.turn, event.text);
+  /** Deletes a move and its continuations from the current game. */
+  removeMove(id: number): void {
+    this.game.remove(id);
+    this.clearSelection();
   }
   /** Destination squares of the legal moves from the selected square. */
   readonly legalTargets = computed(() => {
@@ -379,7 +395,7 @@ export class PlayGround {
 
   /**
    * Handles a click on a square: selects a piece, or moves the selected piece there.
-   * Ignored while choosing the engine side, replaying, or when it is not the user's turn.
+   * Ignored while choosing the engine side or when it is not the user's turn.
    * Moves that need a promotion choice are parked in `promotion`; in training mode the
    * move is checked against the saved line instead of being played directly.
    */
@@ -406,14 +422,7 @@ export class PlayGround {
       }
       return;
     }
-    if (
-      this.replayPositions().length ||
-      this.replayError() ||
-      this.engineTurn() ||
-      this.game.isGameOver() ||
-      this.promotion()
-    )
-      return;
+    if (this.engineTurn() || this.game.isGameOver() || this.promotion()) return;
     const from = this.selected();
     if (from && this.legalTargets().includes(square)) {
       const moves = this.game.moves(from).filter((move) => move.to === square);
@@ -444,12 +453,13 @@ export class PlayGround {
     this.clearSelection();
   }
 
-  /** Resets the game, replay and engine/result state to a fresh start. */
+  /** Resets the game and engine/result state to a fresh start, detached from a saved game. */
   restart(): void {
     this.engineError.set('');
     this.reviewing.set(false);
     this.resultDismissed.set(false);
-    this.replay.clear();
+    this.loadError.set('');
+    this.editingSaved.set(false);
     this.game.reset();
     this.clearSelection();
   }

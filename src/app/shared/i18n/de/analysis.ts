@@ -6,9 +6,12 @@ export const DE_ANALYSIS: Record<string, string> = {
   'White': 'Weiß',
   'Black': 'Schwarz',
   'Comment': 'Kommentar',
-  'Edit comment for move {number}': 'Kommentar zu Zug {number} bearbeiten',
-  'Add comment to move {number}': 'Kommentar zu Zug {number} hinzufügen',
-  'Comment for move {number}': 'Kommentar zu Zug {number}',
+  'Edit comment for {move}': 'Kommentar zu {move} bearbeiten',
+  'Add comment to {move}': 'Kommentar zu {move} hinzufügen',
+  'Comment for {move}': 'Kommentar zu {move}',
+  'Delete from this move': 'Ab diesem Zug löschen',
+  'Save changes': 'Änderungen speichern',
+  'Saved': 'Gespeichert',
   'PGN': 'PGN',
   'load game': 'Partie laden',
   'cancel': 'abbrechen',
@@ -67,16 +70,19 @@ export const DE_ANALYSIS: Record<string, string> = {
     'Das ist nicht der gespeicherte Zug. Versuche es erneut; deine Stellung hat sich nicht verändert.',
   'Correct!': 'Richtig!',
   'Folder training': 'Ordnertraining',
-  'Playing White. Game {game} / {games}. Moves {ply} / {moves}.':
-    'Du spielst Weiß. Partie {game} / {games}. Züge {ply} / {moves}.',
-  'Playing Black. Game {game} / {games}. Moves {ply} / {moves}.':
-    'Du spielst Schwarz. Partie {game} / {games}. Züge {ply} / {moves}.',
+  'Playing White. Variation {line} / {lines}. Moves {ply} / {moves}.':
+    'Du spielst Weiß. Variante {line} / {lines}. Züge {ply} / {moves}.',
+  'Playing Black. Variation {line} / {lines}. Moves {ply} / {moves}.':
+    'Du spielst Schwarz. Variante {line} / {lines}. Züge {ply} / {moves}.',
+  'This time play another variation.': 'Spiele diesmal die andere Variante.',
+  'You already practised this variation. Play another one.':
+    'Diese Variante hast du schon geübt. Spiele eine andere.',
   'Round totals: {mistakes} mistakes, {hints} hints, {shown} shown moves.':
     'Runde gesamt: {mistakes} Fehler, {hints} Tipps, {shown} angezeigte Züge.',
   'Round complete!': 'Runde abgeschlossen!',
-  'Game complete!': 'Partie abgeschlossen!',
+  'Variation complete!': 'Variante abgeschlossen!',
   'Restart round': 'Runde neu starten',
-  'Next game': 'Nächste Partie',
+  'Next variation': 'Nächste Variante',
   'Saved move: {move}': 'Gespeicherter Zug: {move}',
   'Play shown move': 'Angezeigten Zug spielen',
   'Hint': 'Tipp',

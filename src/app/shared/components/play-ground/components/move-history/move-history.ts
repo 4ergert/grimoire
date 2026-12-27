@@ -10,28 +10,39 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { GameTurn } from '../../sessions/game-session';
+import { NgTemplateOutlet } from '@angular/common';
+import { HistoryMove, HistoryRow, TurnRow } from '../../sessions/game-session';
 import { tr } from '../../../../i18n/i18n';
 import { TranslatePipe } from '../../../../i18n/translate-pipe';
 
 /**
- * Move list of a game as a table of turns with White's and Black's move.
+ * Move list of a game: the main line as a table of turns, variations indented below the move
+ * they replace.
  *
- * Optionally offers move navigation, per-turn comments, PGN import (when empty), saving and copying the PGN.
+ * Optionally offers move navigation, per-move comments, removing moves, PGN import (when empty),
+ * saving and copying the PGN.
  */
 @Component({
   selector: 'app-move-history',
   styleUrl: './move-history.scss',
-  imports: [TranslatePipe],
+  imports: [NgTemplateOutlet, TranslatePipe],
   template: `
     <section class="move-history" [attr.aria-label]="'Move history' | t">
       <header class="move-history-header">
         <h2>{{ 'History' | t }}</h2>
-        @if (!replaying() && showSave()) {
-          <button class="save_button" type="button" [disabled]="!canSave()" (click)="save.emit()">
-            {{ 'Save to repertoire' | t }}
-          </button>
-        }
+        <div class="header-actions">
+          @if (showSave()) {
+            <button class="save_button" type="button" [disabled]="!canSave()" (click)="save.emit()">
+              {{ 'Save to repertoire' | t }}
+            </button>
+          }
+          @if (showUpdate()) {
+            <button class="save_button update_button" type="button" [disabled]="!hasChanges() || saving()"
+              (click)="update.emit()">
+              {{ (hasChanges() ? 'Save changes' : 'Saved') | t }}
+            </button>
+          }
+        </div>
       </header>
       @if (history().length) {
         <table>
@@ -46,76 +57,60 @@ import { TranslatePipe } from '../../../../i18n/translate-pipe';
             </tr>
           </thead>
           <tbody>
-            @for (turn of history(); track turn.number) {
-              <tr>
-                <th scope="row">{{ turn.number }}.</th>
-                  <td>
-                    @if (showNavigation() && turn.white) {
-                      <button
-                        class="move-link"
-                        type="button"
-                        [attr.aria-pressed]="currentPly() === historyPlys()[$index].white"
-                        (click)="navigate.emit(historyPlys()[$index].white!)"
-                      >
-                        {{ turn.white }}
-                      </button>
-                    } @else {
-                      {{ turn.white }}
-                    }
-                  </td>
-                  <td>
-                    @if (showNavigation() && turn.black) {
-                      <button
-                        class="move-link"
-                        type="button"
-                        [attr.aria-pressed]="currentPly() === historyPlys()[$index].black"
-                        (click)="navigate.emit(historyPlys()[$index].black!)"
-                      >
-                        {{ turn.black }}
-                      </button>
-                    } @else {
-                      {{ turn.black }}
-                    }
-                  </td>
-                  @if (allowComments()) {
-                    <td class="comment-col">
-                      <button
-                        class="comment-button"
-                        type="button"
-                        [attr.aria-label]="
-                          comments()[turn.number]
-                            ? ('Edit comment for move {number}' | t: { number: turn.number })
-                            : ('Add comment to move {number}' | t: { number: turn.number })
-                        "
-                        [attr.aria-pressed]="editingTurn() === turn.number"
-                        [class.has-comment]="!!comments()[turn.number]"
-                        (click)="toggleEditing(turn.number)"
-                      >
-                        <span aria-hidden="true">&#x1F4AC;</span>
-                      </button>
+            @for (row of history(); track $index) {
+              @if (row.type === 'turn') {
+                <tr class="turn-row">
+                  <th scope="row">{{ row.number }}.</th>
+                  @for (move of [row.white, row.black]; track $index) {
+                    <td>
+                      @if (move) {
+                        <ng-container *ngTemplateOutlet="moveLink; context: { $implicit: move }" />
+                      } @else if ($first) {
+                        &hellip;
+                      }
                     </td>
                   }
-              </tr>
-              @if (editingTurn() === turn.number) {
-                <tr class="comment-row">
-                  <td [attr.colspan]="allowComments() ? 4 : 3">
-                    <input
-                      #commentInput
-                      class="comment-input"
-                      type="text"
-                      maxlength="500"
-                      [attr.aria-label]="'Comment for move {number}' | t: { number: turn.number }"
-                      [value]="comments()[turn.number] || ''"
-                      (keydown.enter)="commitComment(turn.number, commentInput.value)"
-                      (keydown.escape)="editingTurn.set(null)"
-                      (blur)="commitComment(turn.number, commentInput.value)"
-                    />
-                  </td>
+                  @if (allowComments()) {
+                    <td class="comment-col">
+                      <ng-container *ngTemplateOutlet="commentButton; context: { $implicit: commentTarget(row) }" />
+                    </td>
+                  }
                 </tr>
-              } @else if (comments()[turn.number]) {
-                <tr class="comment-row">
-                  <td class="comment-text" [attr.colspan]="allowComments() ? 4 : 3">
-                    {{ comments()[turn.number] }}
+                @for (move of [row.white, row.black]; track $index) {
+                  @if (move && editingId() === move.id) {
+                    <tr class="comment-row">
+                      <td [attr.colspan]="allowComments() ? 4 : 3">
+                        <ng-container *ngTemplateOutlet="commentEditor; context: { $implicit: move }" />
+                      </td>
+                    </tr>
+                  } @else if (move?.comment) {
+                    <tr class="comment-row">
+                      <td class="comment-text" [attr.colspan]="allowComments() ? 4 : 3">{{ move!.comment }}</td>
+                    </tr>
+                  }
+                }
+              } @else {
+                <tr class="variation-row">
+                  <td [attr.colspan]="allowComments() ? 4 : 3">
+                    <div class="variation-line" [style.margin-left.em]="row.depth - 1">
+                      @for (move of row.moves; track move.id) {
+                        @if (move.label) {
+                          <span class="move-label">{{ move.label }}</span>
+                        }
+                        <ng-container *ngTemplateOutlet="moveLink; context: { $implicit: move }" />
+                        @if (allowComments() && move.id === currentId()) {
+                          <ng-container *ngTemplateOutlet="commentButton; context: { $implicit: move }" />
+                        }
+                        @if (move.comment && editingId() !== move.id) {
+                          <span class="comment-text">{{ move.comment }}</span>
+                        }
+                      }
+                      @for (move of row.moves; track move.id) {
+                        @if (editingId() === move.id) {
+                          <ng-container *ngTemplateOutlet="commentEditor; context: { $implicit: move }" />
+                        }
+                      }
+                    </div>
                   </td>
                 </tr>
               }
@@ -145,14 +140,48 @@ import { TranslatePipe } from '../../../../i18n/translate-pipe';
           <p>{{ 'No moves yet.' | t }}</p>
         }
       }
-      @if (pgn() && history().length) {
+      @if (history().length && (pgn() || (allowComments() && currentId()))) {
         <footer class="move-history-footer">
-          <button class="save_button" type="button" (click)="copyPgn()">
-            {{ copyLabel() | t }}
-          </button>
+          @if (allowComments() && currentId()) {
+            <button class="save_button remove_button" type="button" (click)="remove.emit(currentId())">
+              {{ 'Delete from this move' | t }}
+            </button>
+          }
+          @if (pgn()) {
+            <button class="save_button copy_button" type="button" (click)="copyPgn()">
+              {{ copyLabel() | t }}
+            </button>
+          }
         </footer>
       }
     </section>
+
+    <ng-template #moveLink let-move>
+      @if (showNavigation()) {
+        <button class="move-link" type="button" [attr.aria-pressed]="currentId() === move.id"
+          (click)="navigate.emit(move.id)">
+          {{ move.san }}
+        </button>
+      } @else {
+        {{ move.san }}
+      }
+    </ng-template>
+
+    <ng-template #commentButton let-move>
+      <button class="comment-button" type="button"
+        [attr.aria-label]="(move.comment ? 'Edit comment for {move}' : 'Add comment to {move}') | t: { move: move.name }"
+        [attr.aria-pressed]="editingId() === move.id" [class.has-comment]="!!move.comment"
+        (click)="toggleEditing(move.id)">
+        <span aria-hidden="true">&#x1F4AC;</span>
+      </button>
+    </ng-template>
+
+    <ng-template #commentEditor let-move>
+      <input #commentInput class="comment-input" type="text" maxlength="500"
+        [attr.aria-label]="'Comment for {move}' | t: { move: move.name }" [value]="move.comment"
+        (keydown.enter)="commitComment(move.id, commentInput.value)" (keydown.escape)="editingId.set(null)"
+        (blur)="commitComment(move.id, commentInput.value)" />
+    </ng-template>
   `,
 })
 export class MoveHistory {
@@ -160,8 +189,8 @@ export class MoveHistory {
   private copyTimer: ReturnType<typeof setTimeout> | undefined;
   /** Whether the PGN import form is shown (only relevant while there are no moves). */
   readonly importOpen = signal(false);
-  /** Full-move number whose comment is being edited, or `null`. */
-  readonly editingTurn = signal<number | null>(null);
+  /** Id of the move whose comment is being edited, or `null`. */
+  readonly editingId = signal<number | null>(null);
   /** Outcome of the last copy attempt; resets to `idle` after two seconds. */
   readonly copyStatus = signal<'idle' | 'copied' | 'failed'>('idle');
   /** Translated label of the copy button reflecting {@link MoveHistory.copyStatus}. */
@@ -174,42 +203,52 @@ export class MoveHistory {
         : tr('Copy PGN');
   });
   private readonly commentInput = viewChild<ElementRef<HTMLInputElement>>('commentInput');
-  /** Whether a saved game is replayed; hides saving. */
-  readonly replaying = input.required<boolean>();
-  /** Turns of the current or replayed game. */
-  readonly history = input.required<GameTurn[]>();
-  /** Per turn, the 1-based ply of each side's move, parallel to `history`; emitted by `navigate`. */
-  readonly historyPlys = input.required<{ white: number | null; black: number | null }[]>();
+  /** Main line turns and variations of the current game. */
+  readonly history = input.required<HistoryRow[]>();
+  /** Id of the move to mark as current; `0` at the start position. */
+  readonly currentId = input(0);
   /** PGN text to copy; the copy button is hidden while empty. */
   readonly pgn = input('');
-  /** Comments keyed by full-move number. */
-  readonly comments = input<Record<number, string>>({});
-  /** Enables the comment editing column. */
+  /** Enables editing comments and removing moves. */
   readonly allowComments = input(false);
   /** Whether the save button is enabled. */
   readonly canSave = input.required<boolean>();
   /** Renders moves as buttons that emit `navigate`. */
   readonly showNavigation = input(false);
-  /** Ply of the move to mark as current when navigation is shown. */
-  readonly currentPly = input(0);
   /** Offers PGN import when there are no moves. */
   readonly showImport = input(false);
   /** Untranslated or translatable error message to show below the import form. */
   readonly importError = input('');
   /** Whether the save button is available. */
   readonly showSave = input(true);
+  /** Offers to write the changes back to the opened saved game. */
+  readonly showUpdate = input(false);
+  /** Whether the game differs from the saved one. */
+  readonly hasChanges = input(false);
+  /** Whether a save request is in flight. */
+  readonly saving = input(false);
   /** Emits when the user asks to save the game to the repertoire. */
   readonly save = output<void>();
+  /** Emits when the user asks to save the changes of the opened game. */
+  readonly update = output<void>();
   /** Emits the PGN text entered in the import form. */
   readonly importPgn = output<string>();
-  /** Emits the 1-based ply (timeline index) of the clicked move. */
+  /** Emits the id of the clicked move. */
   readonly navigate = output<number>();
-  /** Emits the committed comment text for a turn; empty text means the comment is to be removed. */
-  readonly commentChange = output<{ turn: number; text: string }>();
+  /** Emits the id of a move to delete together with its continuations. */
+  readonly remove = output<number>();
+  /** Emits the committed comment text for a move; empty text means the comment is to be removed. */
+  readonly commentChange = output<{ id: number; text: string }>();
 
   constructor() {
     effect(() => this.commentInput()?.nativeElement.focus());
     this.destroyRef.onDestroy(() => clearTimeout(this.copyTimer));
+  }
+
+  /** The move a row's comment button refers to: the current one if it is in the row, else the last. */
+  commentTarget(row: TurnRow): HistoryMove {
+    const current = [row.white, row.black].find((move) => move?.id === this.currentId());
+    return current ?? row.black ?? row.white!;
   }
 
   /** Copies the PGN to the clipboard and shows the result briefly in the button label. */
@@ -243,15 +282,15 @@ export class MoveHistory {
     }
   }
 
-  /** Opens the comment editor for a turn, or closes it if it is already open for that turn. */
-  toggleEditing(turn: number): void {
-    this.editingTurn.update((current) => (current === turn ? null : turn));
+  /** Opens the comment editor for a move, or closes it if it is already open for that move. */
+  toggleEditing(id: number): void {
+    this.editingId.update((current) => (current === id ? null : id));
   }
 
-  /** Closes the editor and emits the comment; ignored if that turn is no longer being edited (guards Enter followed by blur). */
-  commitComment(turn: number, text: string): void {
-    if (this.editingTurn() !== turn) return;
-    this.editingTurn.set(null);
-    this.commentChange.emit({ turn, text });
+  /** Closes the editor and emits the comment; ignored if that move is no longer being edited (guards Enter followed by blur). */
+  commitComment(id: number, text: string): void {
+    if (this.editingId() !== id) return;
+    this.editingId.set(null);
+    this.commentChange.emit({ id, text });
   }
 }

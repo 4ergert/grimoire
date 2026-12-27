@@ -1,5 +1,4 @@
 @let isTraining = mode() === 'training';
-@let isReplaying = replayPositions().length > 0;
 
 @if (choosingEngineSide()) {
 <app-engine-side-dialog (choose)="startEngineGame($event.color, $event.strength)" (cancel)="back.emit()" />
@@ -24,8 +23,6 @@
       <p class="game-status" role="status" aria-live="polite">
         @if (trainingFolder()) {
         {{ 'Practice your repertoire' | t }}
-        } @else if (isReplaying) {
-        {{ 'Replay' | t }}
         } @else {
         {{ status() | t }}
         }
@@ -66,18 +63,14 @@
   </div>
   }
   <app-opening-name [positions]="openingPositions()" />
-  <app-move-history [replaying]="isReplaying" [history]="isReplaying ? replay.history() : moveHistory()"
-    [pgn]="exportPgn()"
-    [historyPlys]="isReplaying ? replay.historyPlys() : game.historyPlys()" [showSave]="!guest()"
-    [canSave]="!!moveHistory().length && promotion() === null"
-    [showImport]="mode() === 'play' && !computerGame()" [importError]="pgnImportError() | t"
-    [showNavigation]="isReplaying || canNavigate()" [currentPly]="isReplaying ? replayIndex() : game.cursor()"
-    [comments]="isReplaying ? replay.comments() : comments()"
-    [allowComments]="canNavigate()" (save)="save()" (commentChange)="setComment($event)"
-    (importPgn)="importPgn($event)" (navigate)="isReplaying ? replayIndex.set($event) : game.navigate($event)" />
-  @if (mode() === 'replay' && replayPositions().length) {
-  <app-replay-controls [index]="replayIndex()" [moves]="replayMoves()" (navigate)="replayIndex.set($event)" />
-  } @else if (canNavigate()) {
+  <app-move-history [history]="game.rows()" [currentId]="game.currentId()" [pgn]="game.pgnText()"
+    [showSave]="!guest()" [canSave]="!!moveHistory().length && promotion() === null"
+    [showUpdate]="editingSaved()" [hasChanges]="hasChanges()" [saving]="pending()"
+    [showImport]="!computerGame()" [importError]="pgnImportError() | t"
+    [showNavigation]="canNavigate()" [allowComments]="canNavigate()" (save)="save()" (update)="update()"
+    (commentChange)="game.setComment($event.id, $event.text)" (importPgn)="importPgn($event)"
+    (navigate)="game.select($event)" (remove)="removeMove($event)" />
+  @if (canNavigate()) {
   <app-replay-controls [index]="game.cursor()" [moves]="game.timelineMoves()" (navigate)="game.navigate($event)" />
   }
   </div>
@@ -90,7 +83,7 @@
 </section>
 
 <ng-template #board>
-  <app-chess-board [position]="displayPosition()" [flipped]="flipped()" [selected]="isReplaying ? null : selected()"
+  <app-chess-board [position]="displayPosition()" [flipped]="flipped()" [selected]="selected()"
     [targets]="mode() === 'play' || isTraining ? legalTargets() : []" [hint]="training()?.hintSquare() ?? null"
     [disabled]="promotion() !== null || engineTurn() || choosingEngineSide()"
     [evaluation]="stockfishPanel()?.barEvaluation() ?? null"
@@ -98,7 +91,7 @@
 </ng-template>
 
 <ng-template #boardNotices>
-  @if (replayError(); as error) {
+  @if (loadError(); as error) {
   <p role="alert">{{ error | t }}</p>
   }
   @if (promotion(); as move) {

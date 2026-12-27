@@ -38,10 +38,11 @@ and Firebase Realtime Database.
 
 **Create mode (free play and annotation)**
 
-- Move history grouped by move number. Click a move to jump to that position,
-  or step through with the move toolbar (start, previous, next, end).
-- Add a **comment to every full move**. Comments are written into the saved PGN
-  as `{...}` and comments found in imported PGNs are shown too.
+- Move history grouped by move number, with **variations** indented below the
+  move they replace. Click a move to jump to that position, or step through with
+  the move toolbar (start, previous, next, end).
+- Add a **comment to any move**. Comments and variations are written into the
+  saved PGN, and both are read from imported PGNs.
 - Paste a PGN into an empty history to load a game.
 - Continuous Stockfish analysis with an evaluation bar next to the board.
 
@@ -292,8 +293,12 @@ After signing in, select **Create** in the main menu. White moves first.
 
 Moves appear in the history in standard algebraic notation (SAN), grouped by
 move number with White and Black columns. Click a move to show that position;
-the toolbar below the history steps through the game. Playing a new move after
-going back discards the later moves and their comments.
+the toolbar below the history steps through the current line.
+
+Going back and playing a different move adds a **variation**; the earlier moves
+stay. The first continuation recorded is the main line. **Delete from this move**
+removes the current move and everything after it; if that was the main line, the
+next variation takes its place.
 
 Use the ☰ game menu for these controls. From 1000 px width the same actions
 appear in a navbar at the top instead:
@@ -312,14 +317,14 @@ and choose a folder.
 
 ### Comments and PGN import
 
-Each full move has a comment button (💬) in the history. Enter a comment and
-press Enter to keep it, Escape to cancel; an empty comment removes it.
-Comments are limited to 500 characters and braces are replaced by parentheses.
-They are written into the PGN after the last half-move of that move. When a PGN
-contains comments for both half-moves of a move, they are shown together.
+The comment button (💬) in a history row belongs to the current move if it is in
+that row, otherwise to the row's last move. In a variation it appears next to the
+current move. Press Enter to keep a comment, Escape to cancel; an empty comment
+removes it. Comments are limited to 500 characters and braces are replaced by
+parentheses. They are written into the PGN after their move.
 
-With an empty history, **PGN einfügen** lets you paste a PGN and load it.
-Variations are not supported.
+With an empty history, **PGN einfügen** lets you paste a PGN and load it,
+including its variations.
 
 ### Board colors
 
@@ -355,12 +360,12 @@ To save a game:
 3. Select **Save PGN** and wait for confirmation.
 
 Opening the save screen preserves the current board while you choose a folder.
-Saving creates a new entry; it does not overwrite an existing game.
+**Save to repertoire** always creates a new entry.
 
-Expand a folder and select a game's **Replay** button. The history shows the game
-with White's and Black's moves per turn, including saved comments (read-only).
-Select a move or use the move toolbar (start, previous, next, end) to navigate the
-saved positions. Replay does not modify the PGN.
+Expand a folder and select a game to open it at the start position. You can step
+through it, add variations and comments, and analyse positions. **Save changes**
+in the history header overwrites that game; leaving the board without it discards
+the changes. **Create New** detaches the board from the saved game.
 
 **Create** at the bottom left of an expanded folder closes the repertoire and
 opens Create mode, like **Create** in the main menu.
@@ -379,16 +384,20 @@ Choose **White** or **Black** in the folder's color selector when creating it.
 Expand a folder and select **drill** (or select **Practise** on the home page);
 training starts immediately with the folder's color.
 
-- Games are shuffled, with each game practised once per round.
+- Every variation of every game is one line. Lines are shuffled and each is
+  practised once per round.
 - You play the folder's color; opponent moves follow the PGN automatically.
-- Only the exact recorded move is accepted. A different move leaves the
-  position unchanged and counts as a mistake, not a judgement of chess quality.
+- Only recorded moves are accepted. A different move leaves the position
+  unchanged and counts as a mistake, not a judgement of chess quality.
+- Where a game records several moves for you, each of them is correct and the
+  round continues with that variation. Later the app asks for the other one.
+  Repeating a practised variation is rejected without counting a mistake.
 - Game names and notation remain hidden. Legal destination dots are shown for
   the selected piece, and pieces can be clicked or dragged.
 - **Hint** highlights the piece to move.
 - **Show** reveals the expected SAN; **Play shown move** executes it.
 - Progress, mistakes, hints, and revealed moves are counted for the round.
-- **Next game** advances after completion; **Restart round** reshuffles and
+- **Next variation** advances after completion; **Restart round** reshuffles and
   clears scores.
 
 Each PGN must contain at least one move for the chosen color. Invalid or
@@ -413,7 +422,7 @@ The analysis area shows:
   from 1000 px width; hover or focus a line for its first 16 half-moves,
 - an **evaluation bar** beside the board with the score underneath.
 
-Replay positions can also be analysed. During an engine game, **Analyse
+Positions of opened saved games are analysed too. During an engine game, **Analyse
 position** in the game menu toggles analysis without leaving opponent mode,
 including analysis on your own turn. The board is locked during engine turns.
 
@@ -472,8 +481,7 @@ when deploying or redistributing the engine.
 - Unsaved games and training rounds reset on reload or logout.
 - No PGN file import/export interface (PGN text can be pasted and copied, and is saved to
   the repertoire) or folder renaming.
-- PGN variations are not supported.
-- No alternative-move evaluation in training; only the saved line is accepted.
+- No alternative-move evaluation in training; only saved moves are accepted.
 - Opening names and the legal pages' English drafts are not machine-translated;
   the German legal texts need legal review.
 

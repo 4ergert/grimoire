@@ -2,41 +2,55 @@ import { computed, signal } from '@angular/core';
 import { Chess, Color, Move, Square } from 'chess.js';
 import { SavedGame } from '../../../services/game-library';
 import { tr } from '../../../i18n/i18n';
+import { parsePgn } from './move-tree';
 
-/** A saved game prepared for practice: its starting FEN and its full move list. */
+/** One variation of a saved game prepared for practice. */
 interface TrainingLine {
+  /** Index of the saved game the variation belongs to. */
+  game: number;
   initial: string;
   moves: Move[];
+}
+
+/** Whether `line` belongs to the same game as `other` and shares its first `ply` moves. */
+function sharesStart(line: TrainingLine, other: TrainingLine, ply: number): boolean {
+  return (
+    line.game === other.game &&
+    line.moves.length > ply &&
+    other.moves.slice(0, ply).every((move, index) => line.moves[index].lan === move.lan)
+  );
 }
 
 /**
  * Practice mode in which the user replays the moves of one color from saved games.
  *
- * The opponent's moves are played automatically; the user must find the saved move for their own
- * color. The games of a round are shuffled and played one after another.
+ * The opponent's moves are played automatically; the user must find a saved move for their own
+ * color. Every variation of every game is one line; the lines of a round are shuffled and played
+ * one after another. Where the user has several saved moves, any of them is accepted and the
+ * round continues with that variation.
  */
 export class TrainingSession {
   private readonly game = new Chess();
   private lines: TrainingLine[] = [];
   /** FEN of the current position. */
   readonly position = signal(this.game.fen());
-  /** FEN of every position played so far in the current game, starting with the initial one. */
+  /** FEN of every position played so far in the current line, starting with the initial one. */
   readonly positions = computed(() => {
     this.position();
     this.ply();
-    this.gameIndex();
+    this.lineIndex();
     const moves = this.game.history({ verbose: true });
     return [moves[0]?.before ?? this.game.fen(), ...moves.map((move) => move.after)];
   });
   /** The color the user practises. */
   readonly color = signal<Color>('w');
-  /** Zero-based index of the current game within the shuffled round. */
-  readonly gameIndex = signal(0);
-  /** Number of games in the round. */
-  readonly gameCount = signal(0);
-  /** Number of moves of the current game already played, including the opponent's. */
+  /** Zero-based index of the current line within the shuffled round. */
+  readonly lineIndex = signal(0);
+  /** Number of lines (variations of all games) in the round. */
+  readonly lineCount = signal(0);
+  /** Number of moves of the current line already played, including the opponent's. */
   readonly ply = signal(0);
-  /** Total number of moves in the current game. */
+  /** Total number of moves in the current line. */
   readonly moveCount = signal(0);
   /** Wrong move attempts in the round. */
   readonly mistakes = signal(0);
@@ -46,36 +60,37 @@ export class TrainingSession {
   readonly shownMoves = signal(0);
   /** Translated feedback about the last attempt, or an empty string. */
   readonly feedback = signal('');
+  /** Whether the move asked for now differs from the one already practised in this position. */
+  readonly otherVariation = signal(false);
   /** Origin square of the expected move while a hint is active, otherwise `null`. */
   readonly hintSquare = signal<Square | null>(null);
   /** SAN of the expected move once revealed, otherwise an empty string. */
   readonly revealedMove = signal('');
-  /** Whether all moves of the current game have been played. */
+  /** Whether all moves of the current line have been played. */
   readonly complete = computed(() => this.ply() === this.moveCount());
-  /** Whether the current game is complete and is the last one of the round. */
+  /** Whether the current line is complete and is the last one of the round. */
   readonly roundComplete = computed(
-    () => this.complete() && this.gameIndex() === this.gameCount() - 1,
+    () => this.complete() && this.lineIndex() === this.lineCount() - 1,
   );
   private line(): TrainingLine {
-    return this.lines[this.gameIndex()];
+    return this.lines[this.lineIndex()];
   }
 
   /**
-   * Starts a new round with the games in random order and resets the statistics.
+   * Starts a new round with the variations in random order and resets the statistics.
    *
    * @param color - The color the user plays.
-   * @throws If there are no games or a game has no move for the chosen color. Invalid PGNs also throw (from chess.js).
+   * @throws If there are no games or a game has no move for the chosen color. Invalid PGNs also throw.
    */
   start(games: readonly SavedGame[], color: Color): void {
     if (!games.length) throw new Error(tr('This folder has no games to practise.'));
-    const lines = games.map((saved) => {
-      const game = new Chess();
-      game.loadPgn(saved.pgn);
-      const moves = game.history({ verbose: true });
-      if (!moves.some((move) => move.color === color)) {
+    const lines = games.flatMap((saved, game) => {
+      const tree = parsePgn(saved.pgn);
+      const variations = tree.lines().filter((moves) => moves.some((move) => move.color === color));
+      if (!variations.length) {
         throw new Error(tr('Each game must contain at least one move for your chosen color.'));
       }
-      return { initial: moves[0].before, moves };
+      return variations.map((moves) => ({ game, initial: tree.startFen, moves }));
     });
     for (let i = lines.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
@@ -83,8 +98,8 @@ export class TrainingSession {
     }
     this.lines = lines;
     this.color.set(color);
-    this.gameCount.set(lines.length);
-    this.gameIndex.set(0);
+    this.lineCount.set(lines.length);
+    this.lineIndex.set(0);
     this.mistakes.set(0);
     this.hints.set(0);
     this.shownMoves.set(0);
@@ -105,30 +120,70 @@ export class TrainingSession {
     this.revealedMove.set('');
   }
 
-  /** Plays the opponent's moves until it is the user's turn or the game ends. */
+  /** Plays the opponent's moves until it is the user's turn or the line ends. */
   private playOpponent(): void {
     while (!this.complete() && this.game.turn() !== this.color()) {
       this.game.move(this.line().moves[this.ply()].san);
       this.ply.update((value) => value + 1);
     }
     this.position.set(this.game.fen());
+    this.otherVariation.set(this.expectsOtherVariation());
+  }
+
+  /** The moves already practised from the current position in earlier lines of this round. */
+  private practisedMoves(): string[] {
+    const ply = this.ply();
+    return this.lines
+      .slice(0, this.lineIndex())
+      .filter((line) => sharesStart(line, this.line(), ply))
+      .map((line) => line.moves[ply].lan);
+  }
+
+  private expectsOtherVariation(): boolean {
+    if (this.complete()) return false;
+    const practised = this.practisedMoves();
+    return practised.length > 0 && !practised.includes(this.line().moves[this.ply()].lan);
   }
 
   /**
-   * Checks the user's move against the saved one. A correct move is played, followed by the opponent's replies;
+   * Makes a line that is still open and continues with this move the current one.
+   *
+   * @returns Whether there is such a line.
+   */
+  private switchLine(from: Square, to: Square, promotion?: string): boolean {
+    const index = this.lineIndex();
+    const ply = this.ply();
+    const other = this.lines.findIndex(
+      (line, i) =>
+        i > index &&
+        sharesStart(line, this.line(), ply) &&
+        line.moves[ply].lan === `${from}${to}${promotion ?? ''}`,
+    );
+    if (other < 0) return false;
+    [this.lines[index], this.lines[other]] = [this.lines[other], this.lines[index]];
+    this.moveCount.set(this.line().moves.length);
+    return true;
+  }
+
+  /**
+   * Checks the user's move against the saved ones. A saved move is played, followed by the opponent's replies;
    * a wrong one counts as a mistake and leaves the position unchanged.
    *
-   * @returns Whether the move matched the saved move.
+   * @returns Whether the move was accepted.
    */
   tryMove(from: Square, to: Square, promotion?: string): boolean {
     if (this.complete()) return false;
-    const expected = this.line().moves[this.ply()];
-    if (expected.from !== from || expected.to !== to || expected.promotion !== promotion) {
-      this.mistakes.update((value) => value + 1);
-      this.feedback.set(tr('Not the saved move. Try again; your position has not changed.'));
+    const uci = `${from}${to}${promotion ?? ''}`;
+    if (this.line().moves[this.ply()].lan !== uci && !this.switchLine(from, to, promotion)) {
+      if (this.practisedMoves().includes(uci)) {
+        this.feedback.set(tr('You already practised this variation. Play another one.'));
+      } else {
+        this.mistakes.update((value) => value + 1);
+        this.feedback.set(tr('Not the saved move. Try again; your position has not changed.'));
+      }
       return false;
     }
-    this.game.move(expected.san);
+    this.game.move(this.line().moves[this.ply()].san);
     this.ply.update((value) => value + 1);
     this.clearHelp();
     this.feedback.set(tr('Correct!'));
@@ -157,10 +212,10 @@ export class TrainingSession {
     this.tryMove(expected.from, expected.to, expected.promotion);
   }
 
-  /** Advances to the next game of the round once the current one is complete; does nothing on the last game. */
+  /** Advances to the next line of the round once the current one is complete; does nothing on the last line. */
   next(): void {
     if (!this.complete() || this.roundComplete()) return;
-    this.gameIndex.update((value) => value + 1);
+    this.lineIndex.update((value) => value + 1);
     this.loadLine();
   }
 }

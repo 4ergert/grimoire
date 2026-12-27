@@ -56,4 +56,6 @@ export const DE_LIBRARY: Record<string, string> = {
   'Make at least one move before saving.': 'Mache mindestens einen Zug, bevor du speicherst.',
   'This folder no longer exists. Please reload your folders.':
     'Dieser Ordner existiert nicht mehr. Bitte lade deine Ordner neu.',
+  'This game no longer exists. Please reload your folders.':
+    'Diese Partie existiert nicht mehr. Bitte lade deine Ordner neu.',
 };

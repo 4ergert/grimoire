@@ -101,16 +101,47 @@
 
 .move-history-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   margin-bottom: 8px;
 }
 
+.header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .move-history-footer {
   display: flex;
   justify-content: flex-end;
+  gap: 8px;
   margin-top: 8px;
+}
+
+.remove_button {
+  margin-right: auto;
+}
+
+.variation-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 4px;
+  padding-left: 8px;
+  border-left: 2px solid #ffdfbc54;
+  font-size: 0.9em;
+  opacity: 0.85;
+
+  .comment-input {
+    flex-basis: 100%;
+  }
+}
+
+.move-label {
+  opacity: 0.7;
 }
 
 .save_button {

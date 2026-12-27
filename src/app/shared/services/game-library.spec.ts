@@ -74,6 +74,21 @@ describe('GameLibrary', () => {
     );
   });
 
+  it('should update only the PGN of an existing game', async () => {
+    const pgn = '1. e4 e5 (1... c5) 2. Nf3 *';
+    await library.update('folder-1', 'game-1', pgn);
+    expect(database.set).toHaveBeenCalledWith(
+      'gameLibrary/user-a/folders/folder-1/games/game-1/pgn',
+      pgn,
+    );
+    database.set.mockClear();
+    await expect(library.update('folder-1', '../x', pgn)).rejects.toThrow('valid');
+    await expect(library.update('folder-1', 'game-1', '*')).rejects.toThrow('one move');
+    database.get.mockResolvedValue({ exists: () => false });
+    await expect(library.update('folder-1', 'game-1', pgn)).rejects.toThrow('no longer exists');
+    expect(database.set).not.toHaveBeenCalled();
+  });
+
   it('should propagate denied writes rather than reporting success', async () => {
     database.set.mockRejectedValue(new Error('Permission denied'));
     await expect(library.createFolder('Training')).rejects.toThrow('Permission denied');

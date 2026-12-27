@@ -5,7 +5,7 @@ import { Auth, UsernameTakenError } from '../../services/auth';
 import { MenuOverlay } from '../menu-overlay/menu-overlay';
 import { PlayGround } from '../play-ground/play-ground';
 import { GameLibrary } from '../game-library/game-library';
-import { GameFolder } from '../../services/game-library';
+import { GameFolder, GameLibrary as Library, OpenedGame } from '../../services/game-library';
 import { CustomButton } from '../button/button';
 import { LegalFooter } from '../legal-footer/legal-footer';
 import { LanguageSwitcher } from '../language-switcher/language-switcher';
@@ -28,6 +28,7 @@ const MIN_PASSWORD_LENGTH = 8;
 })
 export class LoginOverlay {
   readonly auth = inject(Auth);
+  private readonly library = inject(Library);
   readonly isSignUp = signal(false);
   readonly passwordVisible = signal(false);
   readonly confirmationPasswordVisible = signal(false);
@@ -47,8 +48,10 @@ export class LoginOverlay {
   readonly libraryOpen = signal(false);
   /** PGN handed to the library for saving. */
   readonly savePgn = signal('');
-  /** PGN of the saved game being replayed. */
-  readonly replayPgn = signal('');
+  /** The saved game opened on the board, or `null`. */
+  readonly openedGame = signal<OpenedGame | null>(null);
+  /** PGN of the opened game as last written; the board keeps its state while this changes. */
+  readonly storedPgn = signal('');
   /** The folder being practised, or `null` outside training. */
   readonly trainingFolder = signal<GameFolder | null>(null);
 
@@ -67,7 +70,7 @@ export class LoginOverlay {
     if (!this.requireVerifiedEmail()) return;
     this.computerGame.set(false);
     this.trainingFolder.set(folder);
-    this.replayPgn.set('');
+    this.closeSavedGame();
     this.isPlaying.set(true);
     this.libraryOpen.set(false);
   }
@@ -76,7 +79,7 @@ export class LoginOverlay {
   returnToMenu(): void {
     this.computerGame.set(false);
     this.isPlaying.set(false);
-    this.replayPgn.set('');
+    this.closeSavedGame();
     this.trainingFolder.set(null);
   }
 
@@ -91,14 +94,42 @@ export class LoginOverlay {
     this.libraryOpen.set(true);
   }
 
-  /** Replays a saved game and closes the library; requires a verified email. */
-  openReplay(pgn: string): void {
+  /** Opens a saved game on the board and closes the library; requires a verified email. */
+  openSavedGame(game: OpenedGame): void {
     if (!this.requireVerifiedEmail()) return;
+    this.error.set('');
     this.computerGame.set(false);
     this.trainingFolder.set(null);
-    this.replayPgn.set(pgn);
+    this.openedGame.set(game);
+    this.storedPgn.set(game.pgn);
     this.isPlaying.set(true);
     this.libraryOpen.set(false);
+  }
+
+  /** Writes the changed PGN back to the opened saved game; ignored while a request is pending. */
+  async updateSavedGame(pgn: string): Promise<void> {
+    const game = this.openedGame();
+    if (!game || this.pending() || !this.requireVerifiedEmail()) return;
+    this.error.set('');
+    this.pending.set(true);
+    try {
+      await this.library.update(game.folderId, game.gameId, pgn);
+      this.storedPgn.set(pgn);
+    } catch (error) {
+      console.error('Saved game could not be updated', error);
+      this.error.set(
+        error instanceof Error
+          ? error.message
+          : tr('The game library could not be accessed. Please try again.'),
+      );
+    } finally {
+      this.pending.set(false);
+    }
+  }
+
+  private closeSavedGame(): void {
+    this.openedGame.set(null);
+    this.storedPgn.set('');
   }
 
   /**
@@ -110,7 +141,7 @@ export class LoginOverlay {
     if (!this.requireVerifiedEmail()) return;
     this.computerGame.set(computer);
     this.trainingFolder.set(null);
-    this.replayPgn.set('');
+    this.closeSavedGame();
     this.isPlaying.set(true);
   }
 
@@ -293,7 +324,7 @@ export class LoginOverlay {
       this.isPlaying.set(false);
       this.libraryOpen.set(false);
       this.savePgn.set('');
-      this.replayPgn.set('');
+      this.closeSavedGame();
     } catch (error) {
       this.error.set(this.errorMessage(error));
     } finally {

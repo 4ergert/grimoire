@@ -24,8 +24,16 @@ describe('GameSession outcome', () => {
   });
 });
 
-describe('GameSession comments', () => {
+describe('GameSession comments and variations', () => {
   let session: GameSession;
+  const comments = (game: GameSession) =>
+    game.rows().flatMap((row) => (row.type === 'turn' ? [row.white, row.black] : row.moves))
+      .filter((move) => move?.comment)
+      .map((move) => [move!.name, move!.comment]);
+  const id = (index: number) => {
+    session.navigate(index);
+    return session.currentId();
+  };
 
   beforeEach(() => {
     session = new GameSession();
@@ -34,17 +42,17 @@ describe('GameSession comments', () => {
     session.move('g1', 'f3');
   });
 
-  it('stores a comment per full move and removes it when emptied', () => {
-    session.setComment(1, ' Open game ');
-    expect(session.comments()).toEqual({ 1: 'Open game' });
+  it('stores a comment per move and removes it when emptied', () => {
+    session.setComment(id(1), ' Open game ');
+    expect(comments(session)).toEqual([['1. e4', 'Open game']]);
 
-    session.setComment(1, '   ');
-    expect(session.comments()).toEqual({});
+    session.setComment(id(1), '   ');
+    expect(comments(session)).toEqual([]);
   });
 
-  it('writes comments into the PGN after the last ply of each full move', () => {
-    session.setComment(1, 'Open game');
-    session.setComment(2, 'Developing {a} knight');
+  it('writes comments into the PGN after their move', () => {
+    session.setComment(id(2), 'Open game');
+    session.setComment(id(3), 'Developing {a} knight');
 
     const pgn = session.pgn();
     expect(pgn).toContain('1. e4 e5 {Open game}');
@@ -55,27 +63,67 @@ describe('GameSession comments', () => {
     const imported = new GameSession();
     imported.loadPgn('1. e4 {King pawn} e5 {Mirrored} 2. Nf3 {Attack} *');
 
-    expect(imported.comments()).toEqual({ 1: 'King pawn Mirrored', 2: 'Attack' });
+    expect(comments(imported)).toEqual([
+      ['1. e4', 'King pawn'],
+      ['1... e5', 'Mirrored'],
+      ['2. Nf3', 'Attack'],
+    ]);
     const reloaded = new Chess();
     reloaded.loadPgn(imported.pgn());
     expect(reloaded.getComments().map((entry) => entry.comment)).toEqual([
-      'King pawn Mirrored',
+      'King pawn',
+      'Mirrored',
       'Attack',
     ]);
   });
 
-  it('drops comments of moves discarded by a new move', () => {
-    session.setComment(1, 'Keep');
-    session.setComment(2, 'Discard');
-    session.navigate(2);
-    session.move('b1', 'c3');
+  it('keeps the earlier continuation when a different move is played', () => {
+    session.setComment(id(3), 'Main');
+    session.navigate(1);
+    session.move('c7', 'c5');
 
-    expect(session.comments()).toEqual({ 1: 'Keep' });
+    expect(session.pgn()).toContain('1. e4 e5 (1... c5) 2. Nf3 {Main} *');
+    expect(session.timelineMoves()).toEqual(['e4', 'c5']);
+    session.move('b1', 'c3');
+    session.navigate(1);
+    session.navigate(3);
+    expect(session.timelineMoves()).toEqual(['e4', 'c5', 'Nc3']);
   });
 
-  it('exports the whole timeline, including moves stepped back over', () => {
+  it('round-trips nested variations, setup positions and annotations', () => {
+    const pgn = '1. e4 e5 (1... c5 2. Nf3 (2. Nc3 Nc6) 2... d6) (1... e6) 2. Nf3 *';
+    const imported = new GameSession();
+    imported.loadPgn(pgn);
+
+    expect(imported.pgn()).toContain(pgn);
+    expect(imported.timelineMoves()).toEqual(['e4', 'e5', 'Nf3']);
+    imported.loadPgn('[FEN "r3k2r/8/8/8/8/8/8/R3K2R b KQkq - 0 7"]\n\n7... 0-0!? (7... Kd7) *');
+    expect(imported.pgn()).toContain('7... O-O (7... Kd7) *');
+  });
+
+  it('rejects broken PGN and keeps the current game', () => {
+    for (const pgn of ['1. e4 (1. e5) *', '1. e4 (1. d4 *', '1. e4 ) *', '(1. e4) *', '1. e4 {open']) {
+      expect(() => session.loadPgn(pgn)).toThrow();
+    }
+    expect(session.timelineMoves()).toEqual(['e4', 'e5', 'Nf3']);
+  });
+
+  it('removes a move with its continuations and promotes the next variation', () => {
     session.navigate(1);
-    session.setComment(2, 'Developing');
+    session.move('c7', 'c5');
+    const turn = session.rows()[0];
+    session.remove(turn.type === 'turn' ? turn.black!.id : 0);
+
+    expect(session.pgn()).toContain('1. e4 c5 *');
+    expect(session.timelineMoves()).toEqual(['e4', 'c5']);
+    session.remove(session.currentId());
+    expect(session.cursor()).toBe(1);
+    expect(session.timelineMoves()).toEqual(['e4']);
+  });
+
+  it('exports the whole line, including moves stepped back over', () => {
+    session.setComment(id(3), 'Developing');
+    session.navigate(1);
 
     const pgn = session.pgn();
     expect(pgn).toContain('1. e4 e5');
@@ -95,10 +143,10 @@ describe('GameSession comments', () => {
     expect(mate.pgn()).toContain('[Result "0-1"]');
   });
 
-  it('clears comments on reset', () => {
-    session.setComment(1, 'Gone');
+  it('clears all moves and comments on reset', () => {
+    session.setComment(id(1), 'Gone');
     session.reset();
 
-    expect(session.comments()).toEqual({});
+    expect(session.rows()).toEqual([]);
   });
 });

@@ -3,9 +3,9 @@
   <p>
     {{
       (session.color() === 'w'
-        ? 'Playing White. Game {game} / {games}. Moves {ply} / {moves}.'
-        : 'Playing Black. Game {game} / {games}. Moves {ply} / {moves}.')
-      | t: { game: session.gameIndex() + 1, games: session.gameCount(), ply: session.ply(), moves: session.moveCount() }
+        ? 'Playing White. Variation {line} / {lines}. Moves {ply} / {moves}.'
+        : 'Playing Black. Variation {line} / {lines}. Moves {ply} / {moves}.')
+      | t: { line: session.lineIndex() + 1, lines: session.lineCount(), ply: session.ply(), moves: session.moveCount() }
     }}
   </p>
   <p>
@@ -15,14 +15,17 @@
     }}
   </p>
   <p role="status" aria-live="polite">{{ session.feedback() | t }}</p>
+  @if (session.otherVariation()) {
+  <p role="status">{{ 'This time play another variation.' | t }}</p>
+  }
   @if (session.complete()) {
-  <h2>{{ (session.roundComplete() ? 'Round complete!' : 'Game complete!') | t }}</h2>
+  <h2>{{ (session.roundComplete() ? 'Round complete!' : 'Variation complete!') | t }}</h2>
   @if (session.roundComplete()) {
   <button custom-button type="button" class="restart" (click)="start.emit(session.color())">
     {{ 'Restart round' | t }}
   </button>
   } @else {
-  <button custom-button type="button" class="restart" (click)="next.emit()">{{ 'Next game' | t }}</button>
+  <button custom-button type="button" class="restart" (click)="next.emit()">{{ 'Next variation' | t }}</button>
   }
   } @else {
   @if (session.revealedMove()) {

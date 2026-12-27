@@ -28,7 +28,7 @@
           @for (game of folder.games; track game.id) {
           <li class="saved-game">
             <button custom-button type="button" class="text_button" [disabled]="pending()"
-              (click)="openGame.emit(game.pgn)">
+              (click)="openGame.emit({ folderId: folder.id, gameId: game.id, pgn: game.pgn })">
               {{ game.name }}
             </button>
             <button custom-button type="button" class="delete-game" [disabled]="pending()"

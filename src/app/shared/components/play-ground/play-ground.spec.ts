@@ -63,7 +63,7 @@ describe('PlayGround', () => {
     );
   });
 
-  it('should navigate created moves and discard the future when starting a new line', async () => {
+  it('should navigate created moves and keep the earlier line when starting a variation', async () => {
     const element: HTMLElement = fixture.nativeElement;
     const controls = element.querySelector('app-replay-controls')!;
     const buttons = Array.from(controls.querySelectorAll<HTMLButtonElement>('button'));
@@ -166,7 +166,7 @@ describe('PlayGround', () => {
     expect(menu.open).toBe(false);
   });
 
-  it('keeps analysis in the replay controls and out of the Create and training menus', async () => {
+  it('keeps analysis out of the Create and training menus', async () => {
     const element: HTMLElement = fixture.nativeElement;
     const menuAnalysis = () => Array.from(
       element.querySelectorAll<HTMLButtonElement>('.game-menu-actions button'),
@@ -175,10 +175,12 @@ describe('PlayGround', () => {
     expect(menuAnalysis()).toBeUndefined();
     expect(element.querySelector('.analysis-row .analyse-position')).toBeNull();
 
-    fixture.componentRef.setInput('replayPgn', '1. e4 e5 *');
+    fixture.componentRef.setInput('openedGame', { pgn: '1. e4 e5 *' });
     await fixture.whenStable();
     expect(menuAnalysis()).toBeUndefined();
-    expect(element.querySelector('.analysis-row .analyse-position')).not.toBeNull();
+    // Opened saved games are analysed permanently, like local games.
+    expect(element.querySelector('.analysis-row .analyse-position')).toBeNull();
+    expect(component.engineMode()).toBe('analysis');
 
     fixture.componentRef.setInput('trainingFolder', {
       id: 'folder',
@@ -191,7 +193,7 @@ describe('PlayGround', () => {
     expect(element.querySelector('.analysis-row .analyse-position')).toBeNull();
   });
 
-  it('should save from a native button in the move history header only outside replay', async () => {
+  it('should save from a native button in the move history header', async () => {
     const element: HTMLElement = fixture.nativeElement;
     const button = element.querySelector<HTMLButtonElement>('.move-history-header button')!;
     const saved = vi.fn();
@@ -211,10 +213,7 @@ describe('PlayGround', () => {
     component.promotion.set({ from: 'a7', to: 'a8' });
     await fixture.whenStable();
     expect(button.disabled).toBe(true);
-
-    fixture.componentRef.setInput('replayPgn', saved.mock.calls[0][0]);
-    await fixture.whenStable();
-    expect(element.querySelector('.move-history-header button')).toBeNull();
+    expect(element.querySelector('.update_button')).toBeNull();
   });
 
   it('should display the live game status in the controls above the board', async () => {
@@ -275,8 +274,7 @@ describe('PlayGround', () => {
   }
 
   function position(fen: string): void {
-    component.game['game'].load(fen);
-    component.game.position.set(component.game['game'].fen());
+    component.game.loadPgn(`[SetUp "1"]\n[FEN "${fen}"]\n\n*`);
   }
 
   it('should flip coordinates and pieces while preserving correct move input', async () => {
@@ -380,7 +378,7 @@ describe('PlayGround', () => {
     expect(component.training()?.mistakes()).toBe(0);
   });
 
-  it('should export PGN and replay all positions without changing the saved game', async () => {
+  it('should export PGN and reopen it at the start position', async () => {
     move('e2', 'e4');
     move('e7', 'e5');
     const saved = vi.fn();
@@ -389,54 +387,62 @@ describe('PlayGround', () => {
     const pgn: string = saved.mock.calls[0][0];
     expect(pgn).toContain('1. e4 e5');
     expect(pgn).toContain('[Result "*"]');
-    fixture.componentRef.setInput('replayPgn', pgn);
+    fixture.componentRef.setInput('openedGame', { pgn });
     await fixture.whenStable();
-    expect(component.replayMoves()).toEqual(['e4', 'e5']);
+    expect(component.game.timelineMoves()).toEqual(['e4', 'e5']);
     expect(component.board()[6][4]?.type).toBe('p');
+    expect(component.hasChanges()).toBe(false);
     const element: HTMLElement = fixture.nativeElement;
     const next = element.querySelector<HTMLButtonElement>('nav button[aria-label="Next move"]')!;
     next.click();
     await fixture.whenStable();
     expect(component.board()[4][4]?.color).toBe('w');
-    component.select('d2');
-    expect(component.selected()).toBeNull();
     next.click();
     await fixture.whenStable();
     expect(component.board()[3][4]?.color).toBe('b');
     expect(next.disabled).toBe(true);
-    const previous = element.querySelector<HTMLButtonElement>(
-      'nav button[aria-label="Previous move"]',
-    )!;
-    previous.click();
-    await fixture.whenStable();
-    expect(component.board()[1][4]?.color).toBe('b');
-    expect(component.board()[4][4]?.color).toBe('w');
     component.restart();
-    expect(component.replayPositions()).toEqual([]);
+    await fixture.whenStable();
     expect(component.moveHistory()).toEqual([]);
+    expect(element.querySelector('.update_button')).toBeNull();
   });
 
-  it('shows a replayed game as turns with clickable half moves and its comments', async () => {
-    fixture.componentRef.setInput('replayPgn', '1. e4 e5 {Open game} 2. Nf3 *');
+  it('shows variations below the main line and saves them as changes', async () => {
+    fixture.componentRef.setInput('openedGame', { pgn: '1. e4 e5 {Open game} 2. Nf3 *' });
     await fixture.whenStable();
     const element: HTMLElement = fixture.nativeElement;
-    const rows = element.querySelectorAll('.move-history tbody tr:not(.comment-row)');
-    const links = element.querySelectorAll<HTMLButtonElement>('.move-history .move-link');
+    const rows = () =>
+      Array.from(element.querySelectorAll('.move-history tbody tr:not(.comment-row)'), (row) =>
+        Array.from(row.querySelectorAll('.move-label, .move-link, th'), (cell) =>
+          cell.textContent?.trim(),
+        ),
+      );
+    const update = vi.fn();
+    component.updateGame.subscribe(update);
 
-    expect(
-      Array.from(rows, (row) => Array.from(row.children, (cell) => cell.textContent?.trim())),
-    ).toEqual([
+    component.game.navigate(1);
+    move('c7', 'c5');
+    move('g1', 'f3');
+    await fixture.whenStable();
+
+    expect(rows()).toEqual([
       ['1.', 'e4', 'e5'],
-      ['2.', 'Nf3', ''],
+      ['1...', 'c5', '2.', 'Nf3'],
+      ['2.', 'Nf3'],
     ]);
     expect(element.querySelector('.comment-text')?.textContent?.trim()).toBe('Open game');
-    expect(element.querySelector('.comment-button')).toBeNull();
+    element.querySelector<HTMLButtonElement>('.update_button')!.click();
+    expect(update.mock.calls[0][0]).toContain('1. e4 e5 {Open game} (1... c5 2. Nf3) 2. Nf3 *');
 
-    links[1].click();
+    element.querySelector<HTMLButtonElement>('.variation-row .move-link')!.click();
     await fixture.whenStable();
-    expect(component.replayIndex()).toBe(2);
-    expect(links[1].getAttribute('aria-pressed')).toBe('true');
-    expect(component.moveHistory()).toEqual([]);
+    element.querySelector<HTMLButtonElement>('.remove_button')!.click();
+    await fixture.whenStable();
+    expect(rows()).toEqual([
+      ['1.', 'e4', 'e5'],
+      ['2.', 'Nf3'],
+    ]);
+    expect(component.hasChanges()).toBe(false);
   });
 
   it('should replay a saved setup position including castling', async () => {
@@ -445,10 +451,10 @@ describe('PlayGround', () => {
     const saved = vi.fn();
     component.saveGame.subscribe(saved);
     component.save();
-    fixture.componentRef.setInput('replayPgn', saved.mock.calls[0][0]);
+    fixture.componentRef.setInput('openedGame', { pgn: saved.mock.calls[0][0] });
     await fixture.whenStable();
     expect(component.board()[7][4]?.type).toBe('k');
-    component.replayIndex.set(1);
+    component.game.navigate(1);
     expect(component.board()[7][6]?.type).toBe('k');
     expect(component.board()[7][5]?.type).toBe('r');
   });

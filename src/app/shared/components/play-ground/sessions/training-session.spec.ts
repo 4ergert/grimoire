@@ -52,7 +52,7 @@ describe('TrainingSession', () => {
       expect(games.map((game) => game.id)).toEqual(['one', 'two', 'three']);
       const openings: string[] = [];
       for (let i = 0; i < games.length; i++) {
-        expect(session.gameIndex()).toBe(i);
+        expect(session.lineIndex()).toBe(i);
         session.reveal();
         openings.push(session.revealedMove());
         while (!session.complete()) {
@@ -66,7 +66,36 @@ describe('TrainingSession', () => {
       expect(session.roundComplete()).toBe(true);
       session.start(games, 'b');
       expect(session.shownMoves()).toBe(0);
-      expect(session.gameIndex()).toBe(0);
+      expect(session.lineIndex()).toBe(0);
+    } finally {
+      random.mockRestore();
+    }
+  });
+
+  it('should practise every variation and accept each saved move where there is a choice', () => {
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0.99);
+    try {
+      const session = new TrainingSession();
+      session.start(
+        [{ id: 'tree', name: 'Tree', pgn: '1. e4 e5 2. Nf3 (2. Bc4) 2... Nc6 *' }],
+        'w',
+      );
+      expect(session.lineCount()).toBe(2);
+      session.tryMove('e2', 'e4');
+      // The first line expects 2. Nf3, but 2. Bc4 is saved too.
+      expect(session.tryMove('f1', 'c4')).toBe(true);
+      expect(session.complete()).toBe(true);
+      expect(session.mistakes()).toBe(0);
+
+      session.next();
+      session.tryMove('e2', 'e4');
+      expect(session.otherVariation()).toBe(true);
+      expect(session.tryMove('f1', 'c4')).toBe(false);
+      expect(session.feedback()).toContain('already practised');
+      expect(session.mistakes()).toBe(0);
+      expect(session.tryMove('g1', 'f3')).toBe(true);
+      expect(session.otherVariation()).toBe(false);
+      expect(session.roundComplete()).toBe(true);
     } finally {
       random.mockRestore();
     }

@@ -7,7 +7,7 @@
       <app-game-library
         [pgn]="savePgn()"
         (close)="libraryOpen.set(false)"
-        (openGame)="openReplay($event)"
+        (openGame)="openSavedGame($event)"
         (practise)="startTraining($event)"
         (create)="startCreating()"
       />
@@ -16,10 +16,12 @@
       <div class="game-container" [hidden]="libraryOpen()">
         <app-play-ground
           [computerGame]="computerGame()"
-          [replayPgn]="replayPgn()"
+          [openedGame]="openedGame()"
+          [storedPgn]="storedPgn()"
           [trainingFolder]="trainingFolder()"
           [pending]="pending()"
           (saveGame)="openLibrary($event)"
+          (updateGame)="updateSavedGame($event)"
           (back)="returnToMenu()"
           (logout)="logout()"
         />

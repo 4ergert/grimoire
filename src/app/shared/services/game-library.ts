@@ -26,6 +26,13 @@ export interface GameFolder {
   games: SavedGame[];
 }
 
+/** A saved game opened on the board, with what is needed to write changes back. */
+export interface OpenedGame {
+  folderId: string;
+  gameId: string;
+  pgn: string;
+}
+
 /**
  * Stores the signed-in user's folders and games under `gameLibrary/<uid>/folders`.
  * Every operation throws a user-facing error if nobody is signed in, and inputs are validated before any write.
@@ -138,14 +145,35 @@ export class GameLibrary {
   async save(folderId: string, name: string, pgn: string): Promise<void> {
     if (!/^[A-Za-z0-9_-]+$/.test(folderId)) throw new Error(tr('Please select a valid folder.'));
     const value = this.name(name);
-    if (pgn.length > 100000) throw new Error(tr('The PGN is too large.'));
-    const game = new Chess();
-    game.loadPgn(pgn);
-    if (!game.history().length) throw new Error(tr('Make at least one move before saving.'));
+    this.validPgn(pgn);
     const path = `${this.path()}/${folderId}`;
     if (!(await this.db.get(this.db.ref(this.auth.database, `${path}/name`))).exists()) {
       throw new Error(tr('This folder no longer exists. Please reload your folders.'));
     }
     await this.db.set(this.db.push(this.db.ref(this.auth.database, `${path}/games`)), { name: value, pgn });
+  }
+
+  /**
+   * Replaces the PGN of a saved game; its name stays.
+   *
+   * @throws Error if an input is invalid, or if the game no longer exists (checked right before writing).
+   */
+  async update(folderId: string, gameId: string, pgn: string): Promise<void> {
+    if (![folderId, gameId].every((id) => /^[A-Za-z0-9_-]+$/.test(id))) {
+      throw new Error(tr('Please select a valid folder and game.'));
+    }
+    this.validPgn(pgn);
+    const path = `${this.path()}/${folderId}/games/${gameId}`;
+    if (!(await this.db.get(this.db.ref(this.auth.database, `${path}/name`))).exists()) {
+      throw new Error(tr('This game no longer exists. Please reload your folders.'));
+    }
+    await this.db.set(this.db.ref(this.auth.database, `${path}/pgn`), pgn);
+  }
+
+  private validPgn(pgn: string): void {
+    if (pgn.length > 100000) throw new Error(tr('The PGN is too large.'));
+    const game = new Chess();
+    game.loadPgn(pgn);
+    if (!game.history().length) throw new Error(tr('Make at least one move before saving.'));
   }
 }

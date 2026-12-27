@@ -15,12 +15,12 @@ describe('PlayGround opening positions', () => {
     component.game.move('e7', 'e5');
     expect(component.openingPositions()).toHaveLength(3);
 
-    fixture.componentRef.setInput('replayPgn', '1. d4 d5 2. c4 *');
+    fixture.componentRef.setInput('openedGame', { pgn: '1. d4 d5 2. c4 *' });
     fixture.detectChanges();
     expect(component.openingPositions()).toHaveLength(1);
-    component.replayIndex.set(2);
+    component.game.navigate(2);
     expect(component.openingPositions()).toHaveLength(3);
-    component.replayIndex.set(0);
+    component.game.navigate(0);
     expect(component.openingPositions()).toHaveLength(1);
 
     fixture.componentRef.setInput('trainingFolder', {

@@ -1,8 +1,9 @@
 import { computed, signal } from '@angular/core';
-import { Chess, Color, Move, Square } from 'chess.js';
+import { Chess, Color, Square } from 'chess.js';
 import { tr } from '../../../i18n/i18n';
+import { MoveNode, MoveTree, normalizeComment, parsePgn, writePgn } from './move-tree';
 
-/** One full move of the history table; a side's SAN is an empty string if it has not moved yet. */
+/** One full move of the current line; a side's SAN is an empty string if it has not moved yet. */
 export interface GameTurn {
   /** Full-move number as it appears in the FEN of the position before the move. */
   number: number;
@@ -12,8 +13,32 @@ export interface GameTurn {
   black: string;
 }
 
-/** Upper bound for the length of a stored comment, applied after normalization. */
-const MAX_COMMENT_LENGTH = 500;
+/** A move of the history; `id` can be passed to {@link GameSession.select}. */
+export interface HistoryMove {
+  id: number;
+  san: string;
+  /** SAN with its move number, e.g. `2... Nc6`. */
+  name: string;
+  comment: string;
+}
+
+/** A full move of the main line. A side is `null` if it has no move in this row. */
+export interface TurnRow {
+  type: 'turn';
+  number: number;
+  white: HistoryMove | null;
+  black: HistoryMove | null;
+}
+
+/** A piece of a variation; `depth` is 1 for variations of the main line. */
+export interface VariationRow {
+  type: 'variation';
+  depth: number;
+  /** `label` is the move number to print in front of the move, or an empty string. */
+  moves: (HistoryMove & { label: string })[];
+}
+
+export type HistoryRow = TurnRow | VariationRow;
 
 /** Result of a finished game. */
 export interface GameOutcome {
@@ -23,98 +48,140 @@ export interface GameOutcome {
   reason: string;
 }
 
-/** Returns the full-move number of the position a move was played from. */
-function turnNumber(move: Move): number {
-  return Number(move.before.split(' ')[5]);
+function turnNumber(node: MoveNode): number {
+  return Number(node.move!.before.split(' ')[5]);
+}
+
+function historyMove(node: MoveNode): HistoryMove {
+  const { id, move, comment } = node;
+  const dots = move!.color === 'w' ? '.' : '...';
+  return { id, san: move!.san, name: `${turnNumber(node)}${dots} ${move!.san}`, comment };
+}
+
+function addVariation(rows: HistoryRow[], first: MoveNode, depth: number): void {
+  const variationMove = (node: MoveNode, resumed: boolean) => {
+    const white = node.move!.color === 'w';
+    const label = white ? `${turnNumber(node)}.` : resumed ? `${turnNumber(node)}...` : '';
+    return { ...historyMove(node), label };
+  };
+  let row: VariationRow = { type: 'variation', depth, moves: [variationMove(first, true)] };
+  rows.push(row);
+  let interrupted = false;
+  for (let node = first; node.children.length; node = node.children[0]) {
+    const [main, ...variations] = node.children;
+    // Sub-variations end the row, so the line continues in a new one below them.
+    if (interrupted) {
+      row = { type: 'variation', depth, moves: [] };
+      rows.push(row);
+    }
+    row.moves.push(variationMove(main, interrupted));
+    interrupted = variations.length > 0;
+    for (const variation of variations) addVariation(rows, variation, depth + 1);
+  }
+}
+
+/** The main line as a table of turns, with each variation below the move it replaces. */
+function historyRows(root: MoveNode): HistoryRow[] {
+  const rows: HistoryRow[] = [];
+  let turn: TurnRow | null = null;
+  for (let parent = root; parent.children.length; parent = parent.children[0]) {
+    const [main, ...variations] = parent.children;
+    const white = main.move!.color === 'w';
+    if (!turn || white) {
+      turn = { type: 'turn', number: turnNumber(main), white: null, black: null };
+      rows.push(turn);
+    }
+    turn[white ? 'white' : 'black'] = historyMove(main);
+    if (variations.length) {
+      for (const variation of variations) addVariation(rows, variation, 1);
+      turn = null;
+    }
+  }
+  return rows;
 }
 
 /**
- * A local chess game with a navigable timeline and per-move comments.
+ * A local chess game with variations and per-move comments.
  *
- * The timeline consists of the moves played so far plus the "redo" moves that were stepped
- * back over via {@link GameSession.navigate}. Playing a new move discards the redo moves.
- * All derived state is exposed as signals that update whenever {@link GameSession.position} changes.
+ * Playing a move that differs from the recorded one adds a variation instead of replacing it.
+ * The current line leads from the start through the current move and then follows the variation
+ * visited last. All derived state is exposed as signals.
  */
 export class GameSession {
+  private tree = new MoveTree();
+  private current = this.tree.root;
+  /** The continuation visited last per node, so stepping forward stays in the same variation. */
+  private readonly preferred = new Map<MoveNode, MoveNode>();
+  /** Position of the current node, including the history needed to detect repetitions. */
   private game = new Chess();
-  /** Moves stepped back over that can still be replayed, in playing order. */
-  private readonly redoMoves: Move[] = [];
-  private readonly commentStore = signal<Record<number, string>>({});
-  /** Comments keyed by full-move number. */
-  readonly comments = this.commentStore.asReadonly();
-  /** FEN of the current position; changing it invalidates all derived signals. */
-  readonly position = signal(this.game.fen());
-  /** Number of moves currently applied, i.e. the current index on the timeline. */
+  private readonly revision = signal(0);
+  /** FEN of the current position. */
+  readonly position = computed(() => {
+    this.revision();
+    return this.game.fen();
+  });
+  /** Id of the current move; `0` at the start position. */
+  readonly currentId = computed(() => {
+    this.revision();
+    return this.current.id;
+  });
+  /** Number of moves currently applied, i.e. the current index on the line. */
   readonly cursor = computed(() => {
-    this.position();
-    return this.game.history().length;
+    this.revision();
+    return this.tree.path(this.current).length;
   });
-  /** SAN of every move on the timeline, including those that can be redone. */
-  readonly timelineMoves = computed(() => {
-    this.position();
-    return [
-      ...this.game.history({ verbose: true }).map((move) => move.san),
-      ...this.redoMoves.map((move) => move.san),
-    ];
-  });
-  /** FEN after each timeline index, starting with the initial position (so one more entry than moves). */
-  readonly positions = computed(() => {
-    this.position();
-    const moves = this.game.history({ verbose: true });
-    const positions = [moves[0]?.before ?? this.game.fen(), ...moves.map((move) => move.after)];
-    const replay = new Chess(this.game.fen());
-    for (const move of this.redoMoves) {
-      positions.push(
-        replay.move({ from: move.from, to: move.to, promotion: move.promotion }).after,
-      );
+  private readonly line = computed(() => {
+    this.revision();
+    const line = this.tree.path(this.current);
+    for (let node = this.current; node.children.length; ) {
+      node = this.preferred.get(node) ?? node.children[0];
+      line.push(node);
     }
-    return positions;
+    return line;
   });
-  /** Position of the current cursor as an engine command fragment: `fen <start> [moves <uci...>]`. Excludes redo moves. */
+  /** SAN of every move of the current line. */
+  readonly timelineMoves = computed(() => this.line().map((node) => node.move!.san));
+  /** FEN after each index of the current line, starting with the initial position. */
+  readonly positions = computed(() => [
+    this.tree.startFen,
+    ...this.line().map((node) => node.move!.after),
+  ]);
+  /** Position of the current move as an engine command fragment: `fen <start> [moves <uci...>]`. */
   readonly enginePosition = computed(() => {
-    this.position();
-    const moves = this.game.history({ verbose: true });
-    const start = moves[0]?.before ?? this.game.fen();
-    const line = moves.map((move) => `${move.from}${move.to}${move.promotion ?? ''}`).join(' ');
-    return `fen ${start}${line ? ` moves ${line}` : ''}`;
+    this.revision();
+    const moves = this.tree
+      .path(this.current)
+      .map((node) => node.move!.lan)
+      .join(' ');
+    return `fen ${this.tree.startFen}${moves ? ` moves ${moves}` : ''}`;
   });
-  /** Turns grouped by full-move number, plus the 1-based timeline index (ply) of each side's move. */
-  private readonly historyDetails = computed(() => {
-    this.position();
+  /** The current line grouped by full-move number. */
+  readonly history = computed(() => {
     const turns: GameTurn[] = [];
-    const plys: { white: number | null; black: number | null }[] = [];
-    const moves = [...this.game.history({ verbose: true }), ...this.redoMoves];
-    moves.forEach((move, index) => {
-      const number = Number(move.before.split(' ')[5]);
+    for (const node of this.line()) {
+      const number = turnNumber(node);
       let turn = turns[turns.length - 1];
       if (!turn || turn.number !== number) {
         turn = { number, white: '', black: '' };
         turns.push(turn);
-        plys.push({ white: null, black: null });
       }
-      if (move.color === 'w') {
-        turn.white = move.san;
-        plys[plys.length - 1].white = index + 1;
-      } else {
-        turn.black = move.san;
-        plys[plys.length - 1].black = index + 1;
-      }
-    });
-    return { turns, plys };
+      turn[node.move!.color === 'w' ? 'white' : 'black'] = node.move!.san;
+    }
+    return turns;
   });
-  /** Full timeline (including redo moves) as turns for the history table. */
-  readonly history = computed(() => this.historyDetails().turns);
-  /** For each entry of {@link GameSession.history}, the 1-based ply of White's and Black's move, or `null` if absent. Usable with {@link GameSession.navigate}. */
-  readonly historyPlys = computed(() => this.historyDetails().plys);
-  /** Reactive PGN of the whole timeline, also refreshed when comments change. */
+  /** All moves including variations, for the history table. */
+  readonly rows = computed(() => {
+    this.revision();
+    return historyRows(this.tree.root);
+  });
+  /** Reactive PGN of all variations, also refreshed when comments change. */
   readonly pgnText = computed(() => {
-    this.position();
-    this.commentStore();
+    this.revision();
     return this.pgn();
   });
   /** Result of the current position, or `null` while the game is still running. */
   readonly outcome = computed<GameOutcome | null>(() => {
-    this.position();
+    this.revision();
     if (!this.game.isGameOver()) return null;
     if (this.game.isCheckmate()) {
       return { winner: this.game.turn() === 'w' ? 'b' : 'w', reason: tr('Checkmate') };
@@ -130,7 +197,7 @@ export class GameSession {
   });
   /** Translated status line: side to move, check, or the final result. */
   readonly status = computed(() => {
-    this.position();
+    this.revision();
     const white = this.game.turn() === 'w';
     if (this.game.isCheckmate()) {
       return white ? tr('Checkmate! Black wins.') : tr('Checkmate! White wins.');
@@ -160,125 +227,88 @@ export class GameSession {
     return this.game.moves({ square, verbose: true });
   }
   /**
-   * Plays a move at the current cursor, discarding any redo moves and the comments of discarded turns.
+   * Plays a move from the current position. A move that was not recorded yet starts a variation
+   * if the position already has a continuation.
    *
    * @param promotion - Piece to promote to, required for promoting pawn moves.
    * @throws If the move is illegal (propagated from chess.js).
    */
   move(from: Square, to: Square, promotion?: string): void {
-    this.pruneComments();
-    this.game.move({ from, to, promotion });
-    this.redoMoves.length = 0;
-    this.position.set(this.game.fen());
+    const node = this.tree.add(this.current, this.game.move({ from, to, promotion }));
+    this.preferred.set(this.current, node);
+    this.current = node;
+    this.changed();
   }
   /**
-   * Replaces the game with the one described by the PGN, importing its comments per full move.
-   * Several comments within one turn are merged. The session is left unchanged if parsing fails.
+   * Replaces the game with the one described by the PGN, including variations and comments, and
+   * goes to the end of the main line. The session is left unchanged if parsing fails.
    *
-   * @throws If the PGN cannot be parsed (propagated from chess.js).
+   * @throws If the PGN cannot be parsed.
    */
   loadPgn(pgn: string): void {
-    const game = new Chess();
-    game.loadPgn(pgn);
-    const byFen = new Map(game.getComments().map(({ fen, comment }) => [fen, comment]));
-    const comments: Record<number, string> = {};
-    for (const move of game.history({ verbose: true })) {
-      const text = byFen.get(move.after);
-      if (!text) continue;
-      const number = turnNumber(move);
-      const comment = this.normalizeComment(comments[number] ? `${comments[number]} ${text}` : text);
-      if (comment) comments[number] = comment;
-    }
-    this.game = game;
-    this.redoMoves.length = 0;
-    this.commentStore.set(comments);
-    this.position.set(game.fen());
+    this.tree = parsePgn(pgn);
+    this.preferred.clear();
+    let end = this.tree.root;
+    while (end.children.length) end = end.children[0];
+    this.goTo(end);
   }
-  /** Sets the comment of a full move; text that is empty after normalization removes it. */
-  setComment(turn: number, text: string): void {
-    const comment = this.normalizeComment(text);
-    this.commentStore.update((comments) => {
-      const next = { ...comments };
-      if (comment) next[turn] = comment;
-      else delete next[turn];
-      return next;
-    });
+  /** Sets the comment of a move; text that is empty after normalization removes it. */
+  setComment(id: number, text: string): void {
+    const node = this.tree.find(id);
+    if (!node?.parent) return;
+    node.comment = normalizeComment(text);
+    this.changed();
+  }
+  /** Goes to the position after the move with this id. */
+  select(id: number): void {
+    const node = this.tree.find(id);
+    if (node) this.goTo(node);
   }
   /**
-   * Moves the cursor to a timeline index by undoing or redoing moves.
+   * Moves the cursor along the current line.
    *
-   * @param index - Number of moves to be applied; clamped to the timeline and truncated to an integer.
+   * @param index - Number of moves to be applied; clamped to the line and truncated to an integer.
    */
   navigate(index: number): void {
-    const target = Math.max(0, Math.min(this.timelineMoves().length, Math.trunc(index)));
-    while (this.game.history().length > target) {
-      const move = this.game.undo();
-      if (move) this.redoMoves.unshift(move);
-    }
-    while (this.game.history().length < target) {
-      const move = this.redoMoves.shift();
-      if (!move) break;
-      this.game.move({ from: move.from, to: move.to, promotion: move.promotion });
-    }
-    this.position.set(this.game.fen());
+    const line = this.line();
+    const target = Math.max(0, Math.min(line.length, Math.trunc(index)));
+    this.goTo(target ? line[target - 1] : this.tree.root);
   }
-  /** Restarts from the initial position, dropping all moves, redo moves and comments. */
+  /** Removes a move together with all moves that follow it. */
+  remove(id: number): void {
+    const node = this.tree.find(id);
+    const parent = node?.parent;
+    if (!node || !parent) return;
+    const onPath = this.tree.path(this.current).includes(node);
+    parent.children.splice(parent.children.indexOf(node), 1);
+    if (this.preferred.get(parent) === node) this.preferred.delete(parent);
+    if (onPath) this.goTo(parent);
+    else this.changed();
+  }
+  /** Restarts from the initial position, dropping all moves and comments. */
   reset(): void {
-    this.game.reset();
-    this.redoMoves.length = 0;
-    this.commentStore.set({});
-    this.position.set(this.game.fen());
+    this.tree = new MoveTree();
+    this.preferred.clear();
+    this.goTo(this.tree.root);
   }
-  /** Exports the whole timeline (including redo moves) as PGN with comments and a computed result header. */
+  /** Exports all variations as PGN with comments and a computed result header. */
   pgn(): string {
-    const moves = [...this.game.history({ verbose: true }), ...this.redoMoves];
-    if (!moves.length) {
-      this.game.setHeader('Event', 'Grimoire local game');
-      this.game.setHeader('Result', '*');
-      return this.game.pgn();
-    }
-    // The export covers the whole timeline, including moves currently stepped back over.
-    const comments = this.commentStore();
-    const annotated = new Chess(moves[0].before);
-    for (const [key, value] of Object.entries(this.game.getHeaders())) {
-      annotated.setHeader(key, value);
-    }
-    moves.forEach((move, index) => {
-      annotated.move({ from: move.from, to: move.to, promotion: move.promotion });
-      if (move.color === 'w' && index < moves.length - 1) return;
-      const comment = comments[turnNumber(move)];
-      if (comment) annotated.setComment(comment);
-    });
-    annotated.setHeader('Event', 'Grimoire local game');
-    annotated.setHeader(
-      'Result',
-      annotated.isCheckmate()
-        ? annotated.turn() === 'w'
-          ? '0-1'
-          : '1-0'
-        : annotated.isDraw()
-          ? '1/2-1/2'
-          : '*',
-    );
-    return annotated.pgn();
+    return writePgn(this.tree);
   }
 
-  // Comments belong to whole moves of the current line; moves discarded by a new move lose theirs.
-  private pruneComments(): void {
-    const last = this.game.history({ verbose: true }).at(-1);
-    const lastTurn = last ? turnNumber(last) : 0;
-    this.commentStore.update((comments) =>
-      Object.fromEntries(Object.entries(comments).filter(([turn]) => Number(turn) <= lastTurn)),
-    );
+  private goTo(node: MoveNode): void {
+    const path = this.tree.path(node);
+    const game = new Chess(this.tree.startFen);
+    for (const step of path) {
+      this.preferred.set(step.parent!, step);
+      game.move(step.move!.san);
+    }
+    this.game = game;
+    this.current = node;
+    this.changed();
   }
 
-  /** Makes text safe for a PGN comment: no braces, collapsed whitespace, trimmed and length-limited. */
-  private normalizeComment(text: string): string {
-    return text
-      .replace(/\{/g, '(')
-      .replace(/\}/g, ')')
-      .replace(/\s+/g, ' ')
-      .trim()
-      .slice(0, MAX_COMMENT_LENGTH);
+  private changed(): void {
+    this.revision.update((value) => value + 1);
   }
 }

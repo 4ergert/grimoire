@@ -12,6 +12,7 @@ import { I18n } from '../../i18n/i18n';
 describe('LoginOverlay', () => {
   let component: LoginOverlay;
   let fixture: ComponentFixture<LoginOverlay>;
+  const update = vi.fn();
   const auth = {
     user: signal<{ displayName: string | null; email: string | null; emailVerified?: boolean } | null>(null),
     username: signal<string | null>('Test User'),
@@ -44,6 +45,7 @@ describe('LoginOverlay', () => {
         {
           provide: GameLibrary,
           useValue: {
+            update,
             list: async () => [
               {
                 id: 'folder',
@@ -143,7 +145,7 @@ describe('LoginOverlay', () => {
     expect(element.textContent).not.toContain('Stockfish');
     component.startPlaying(true);
     component.openLibrary();
-    component.openReplay('1. e4 *');
+    component.openSavedGame({ folderId: 'folder', gameId: 'game', pgn: '1. e4 *' });
     component.startTraining({ id: 'folder', name: 'Training', color: 'w', games: [] });
     expect(component.isPlaying()).toBe(false);
     expect(component.libraryOpen()).toBe(false);
@@ -376,6 +378,30 @@ describe('LoginOverlay', () => {
     expect(element.querySelector('[aria-label="e4 White Pawn"]')).not.toBeNull();
     expect(element.querySelector('[data-square="e7"]')?.classList.contains('selected')).toBe(true);
     expect(element.querySelector('.move-history')?.textContent).toContain('e4');
+  });
+
+  it('adds a variation to a saved game and writes it back', async () => {
+    auth.user.set({ displayName: 'Test User', email: 'test@example.com' });
+    await fixture.whenStable();
+    const element: HTMLElement = fixture.nativeElement;
+    const click = async (selector: string) => {
+      element.querySelector<HTMLButtonElement>(selector)!.click();
+      await fixture.whenStable();
+    };
+    component.openSavedGame({ folderId: 'folder', gameId: 'game', pgn: '1. e4 e5 *' });
+    await fixture.whenStable();
+    expect(element.querySelector<HTMLButtonElement>('.update_button')!.disabled).toBe(true);
+
+    await click('[data-square="d2"]');
+    await click('[data-square="d4"]');
+    await click('.update_button');
+
+    expect(update).toHaveBeenCalledOnce();
+    expect(update.mock.calls[0].slice(0, 2)).toEqual(['folder', 'game']);
+    expect(update.mock.calls[0][2]).toContain('1. e4 (1. d4) 1... e5 *');
+    const button = element.querySelector<HTMLButtonElement>('.update_button')!;
+    expect(button.textContent?.trim()).toBe('Saved');
+    expect(element.querySelector('[aria-label="d4 White Pawn"]')).not.toBeNull();
   });
 
   it('starts training directly from the repertoire list on the home page', async () => {

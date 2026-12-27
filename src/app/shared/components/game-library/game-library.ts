@@ -1,5 +1,5 @@
 import { Component, OnInit, PendingTasks, inject, input, output, signal } from '@angular/core';
-import { GameFolder, GameLibrary as Library } from '../../services/game-library';
+import { GameFolder, GameLibrary as Library, OpenedGame } from '../../services/game-library';
 import { CustomButton } from '../button/button';
 import { TranslatePipe } from '../../i18n/translate-pipe';
 import { tr } from '../../i18n/i18n';
@@ -20,8 +20,8 @@ export class GameLibrary implements OnInit {
   private readonly tasks = inject(PendingTasks);
   /** PGN of the current game; this is what {@link GameLibrary.save} stores. */
   readonly pgn = input('');
-  /** Emits the PGN of a saved game the user opens. */
-  readonly openGame = output<string>();
+  /** Emits the saved game the user opens. */
+  readonly openGame = output<OpenedGame>();
   /** Emits the folder the user wants to practise. */
   readonly practise = output<GameFolder>();
   /** Emits when the user asks to create a new game. */

@@ -498,8 +498,7 @@ describe('Stockfish playground integration', () => {
       full: '12... e5 13.Nf3 Nc6 14.Bb5 a6',
     },
   ])('numbers preview and tooltip from the position: $fen', async ({ fen, moves, preview, full }) => {
-    playground.game['game'].load(fen);
-    playground.game.position.set(fen);
+    playground.game.loadPgn(`[SetUp "1"]\n[FEN "${fen}"]\n\n*`);
     playground.setEngineMode('analysis');
     await fixture.whenStable();
     const worker = EngineWorker.instances[0];
@@ -687,37 +686,33 @@ describe('Stockfish playground integration', () => {
   it('handles engine promotion, castling, and game-over positions', async () => {
     playground.setEngineMode('opponent');
     playground.playerColor.set('b');
-    const game = playground.game['game'];
-    game.load('7k/P7/8/8/8/8/8/7K w - - 0 1');
-    playground.game.position.set(game.fen());
-    playground.playEngineMove({ fen: game.fen(), move: 'a7a8n' });
+    const load = (fen: string) => playground.game.loadPgn(`[SetUp "1"]\n[FEN "${fen}"]\n\n*`);
+    load('7k/P7/8/8/8/8/8/7K w - - 0 1');
+    playground.playEngineMove({ fen: playground.game.position(), move: 'a7a8n' });
     expect(playground.game.get('a8')?.type).toBe('n');
     expect(playground.gameOver()).toBe(true);
-    game.load('r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1');
-    playground.game.position.set(game.fen());
-    playground.playEngineMove({ fen: game.fen(), move: 'e1g1' });
+    load('r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1');
+    playground.playEngineMove({ fen: playground.game.position(), move: 'e1g1' });
     expect(playground.game.get('f1')?.type).toBe('r');
-    game.load('7k/5Q2/6K1/8/8/8/8/8 b - - 0 1');
-    playground.game.position.set(game.fen());
+    load('7k/5Q2/6K1/8/8/8/8/8 b - - 0 1');
     await fixture.whenStable();
     expect(playground.gameOver()).toBe(true);
     expect(EngineWorker.instances).toHaveLength(0);
   });
 
-  it('allows replay analysis but not engine play and hides the analysis during training', async () => {
-    fixture.componentRef.setInput('replayPgn', '1. e4 e5 *');
+  it('analyses an opened saved game but hides the analysis during training', async () => {
+    fixture.componentRef.setInput('computerGame', false);
+    fixture.componentRef.setInput('openedGame', { pgn: '1. e4 e5 *' });
     await fixture.whenStable();
     expect(fixture.nativeElement.querySelector('app-stockfish-panel').textContent).not.toContain(
       'Play as White',
     );
-    playground.setEngineMode('analysis');
-    await fixture.whenStable();
     const worker = EngineWorker.instances[0];
     worker.boot();
-    playground.replayIndex.set(1);
+    playground.game.navigate(1);
     await fixture.whenStable();
     worker.receive('bestmove e2e4');
-    expect(worker.postMessage).toHaveBeenCalledWith(`position fen ${afterE4.fen()}`);
+    expect(worker.postMessage).toHaveBeenCalledWith(`position fen ${start} moves e2e4`);
     fixture.componentRef.setInput('trainingFolder', {
       id: 'folder',
       name: 'Opening',
