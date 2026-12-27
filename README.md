@@ -561,7 +561,7 @@ Dialogs use the native `<dialog>` element opened with `showModal()`.
 | [play-ground/sessions/](./src/app/shared/components/play-ground/sessions/) | Game, replay and training state: legal moves, history, comments, PGN, outcome |
 | [game-library/](./src/app/shared/components/game-library/) | Folder browser, save forms, and deletion confirmation |
 | [login-overlay/](./src/app/shared/components/login-overlay/) | Authentication forms and navigation between menu, library, and board |
-| [menu-overlay/](./src/app/shared/components/menu-overlay/) | Signed-in home page: sidebar navigation, hero, and account settings |
+| [home/](./src/app/pages/home/) | Signed-in home page: sidebar navigation, hero, and account settings |
 | [repertoire-overview/](./src/app/shared/components/repertoire-overview/) | Folder list on the home page with direct training start |
 | [services/](./src/app/shared/services/) | Firebase authentication, game-library access, and board color themes |
 | [public/img/chess-pieces/](./public/img/chess-pieces/) | One transparent SVG per piece and color |

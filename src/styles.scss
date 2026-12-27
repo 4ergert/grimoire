@@ -17,7 +17,7 @@ body {
 }
 
 body:has(app-legal),
-body:has(app-menu-overlay) {
+body:has(app-home) {
   margin: 0;
   padding: 0;
 }

@@ -1,23 +1,23 @@
 import { Component, input, output, signal } from '@angular/core';
-import { CustomButton } from '../button/button';
-import { LegalFooter } from '../legal-footer/legal-footer';
-import { LanguageSwitcher } from '../language-switcher/language-switcher';
-import { TranslatePipe } from '../../i18n/translate-pipe';
-import { RepertoireOverview } from '../repertoire-overview/repertoire-overview';
-import { GameFolder } from '../../services/game-library';
+import { CustomButton } from '../../shared/components/button/button';
+import { LegalFooter } from '../../shared/components/legal-footer/legal-footer';
+import { LanguageSwitcher } from '../../shared/components/language-switcher/language-switcher';
+import { TranslatePipe } from '../../shared/i18n/translate-pipe';
+import { RepertoireOverview } from '../../shared/components/repertoire-overview/repertoire-overview';
+import { GameFolder } from '../../shared/services/game-library';
 
 @Component({
-  selector: 'app-menu-overlay',
+  selector: 'app-home',
   imports: [CustomButton, LegalFooter, LanguageSwitcher, RepertoireOverview, TranslatePipe],
-  templateUrl: './menu-overlay.html',
-  styleUrls: ['./menu-overlay.scss', './account-dialog.scss'],
+  templateUrl: './home.html',
+  styleUrls: ['./home.scss', './account-dialog.scss'],
 })
 /**
  * Home page shown to a signed-in user: sidebar navigation, hero and repertoire list
  * (or e-mail verification prompts), and a settings dialog with account deletion.
  * It holds no auth logic and reports user intent through outputs.
  */
-export class MenuOverlay {
+export class Home {
   /** Whether the deletion password field is shown as plain text. */
   readonly deletionPasswordVisible = signal(false);
   /** Name shown in the welcome message. */

@@ -2,7 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { FirebaseError } from 'firebase/app';
 import { RouterLink } from '@angular/router';
 import { Auth, UsernameTakenError } from '../../services/auth';
-import { MenuOverlay } from '../menu-overlay/menu-overlay';
+import { Home } from '../../../pages/home/home';
 import { PlayGround } from '../play-ground/play-ground';
 import { GameLibrary } from '../game-library/game-library';
 import { GameFolder, GameLibrary as Library, OpenedGame } from '../../services/game-library';
@@ -22,7 +22,7 @@ const MIN_PASSWORD_LENGTH = 8;
 /** Root view that handles sign-in/registration, guest mode and the signed-in menu, game and library flows. */
 @Component({
   selector: 'login-overlay',
-  imports: [MenuOverlay, PlayGround, GameLibrary, RouterLink, CustomButton, LegalFooter, LanguageSwitcher, AboutDialog, TranslatePipe],
+  imports: [Home, PlayGround, GameLibrary, RouterLink, CustomButton, LegalFooter, LanguageSwitcher, AboutDialog, TranslatePipe],
   templateUrl: './login-overlay.html',
   styleUrl: './login-overlay.scss',
 })

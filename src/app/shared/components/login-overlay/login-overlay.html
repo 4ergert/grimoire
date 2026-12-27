@@ -30,7 +30,7 @@
         <p class="auth_error game_error" role="alert">{{ error() | t }}</p>
       }
     } @else if (!auth.emailVerified() || !libraryOpen()) {
-      <app-menu-overlay
+      <app-home
         [username]="auth.username() || user.email || ''"
         [pending]="pending()"
         [error]="error()"

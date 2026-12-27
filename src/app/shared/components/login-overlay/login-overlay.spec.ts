@@ -204,7 +204,7 @@ describe('LoginOverlay', () => {
     expect(password.value).toBe('');
     await fixture.whenStable();
     expect(auth.deleteAccount).toHaveBeenCalledWith('current-password');
-    expect(element.querySelector('app-menu-overlay')).toBeNull();
+    expect(element.querySelector('app-home')).toBeNull();
     expect(element.querySelector('#email')).not.toBeNull();
     expect(component.pending()).toBe(false);
   });
@@ -252,7 +252,7 @@ describe('LoginOverlay', () => {
     expect(auth.login).not.toHaveBeenCalled();
     expect(auth.register).not.toHaveBeenCalled();
     expect(element.querySelector('form')).toBeNull();
-    expect(element.querySelector('app-menu-overlay')).toBeNull();
+    expect(element.querySelector('app-home')).toBeNull();
     expect(element.querySelector('app-game-library')).toBeNull();
     expect(element.textContent).toContain('Play as White');
     await click('Play as White');
@@ -260,7 +260,7 @@ describe('LoginOverlay', () => {
     expect(element.textContent).not.toContain('Log Out');
     expect(element.textContent).toContain('New game');
     await click('New game');
-    expect(element.querySelector('app-menu-overlay')).toBeNull();
+    expect(element.querySelector('app-home')).toBeNull();
     expect(element.querySelector('.save_button')).toBeNull();
     await click('Main Menu');
     expect(element.querySelector('app-play-ground')).toBeNull();
@@ -329,7 +329,7 @@ describe('LoginOverlay', () => {
     ).find((button) => button.textContent?.trim() === 'Main Menu')!;
     menuButton.click();
     await fixture.whenStable();
-    expect(element.querySelector('app-menu-overlay')).not.toBeNull();
+    expect(element.querySelector('app-home')).not.toBeNull();
   });
 
   it('should start Create from a repertoire folder like the main menu does', async () => {
@@ -410,7 +410,7 @@ describe('LoginOverlay', () => {
     const element: HTMLElement = fixture.nativeElement;
     element.querySelector<HTMLButtonElement>('app-repertoire-overview .practise')!.click();
     await fixture.whenStable();
-    expect(element.querySelector('app-menu-overlay')).toBeNull();
+    expect(element.querySelector('app-home')).toBeNull();
     expect(element.textContent).toContain('Playing Black');
   });
 
@@ -446,7 +446,7 @@ describe('LoginOverlay', () => {
   it('shows legal links in the login, sign-up and menu windows but not during a game', async () => {
     const element: HTMLElement = fixture.nativeElement;
     const expectMenuLinks = () => {
-      expect(element.querySelector('app-menu-overlay app-legal-footer')).not.toBeNull();
+      expect(element.querySelector('app-home app-legal-footer')).not.toBeNull();
     };
     const expectLinks = () => {
       expect(element.querySelector('app-legal-footer a[href="/impressum"]')).not.toBeNull();
@@ -493,7 +493,7 @@ describe('LoginOverlay', () => {
     const element: HTMLElement = fixture.nativeElement;
 
     expect(element.querySelector('#name')).toBeNull();
-    expect(element.querySelector('app-menu-overlay')).toBeNull();
+    expect(element.querySelector('app-home')).toBeNull();
     expect(element.querySelector('#confirm-password')).toBeNull();
     expect(element.querySelector('button[type="submit"]')?.textContent?.trim()).toBe('Log In');
     expect(element.querySelector('#password')?.getAttribute('autocomplete')).toBe(
@@ -826,15 +826,15 @@ describe('LoginOverlay', () => {
     const element: HTMLElement = fixture.nativeElement;
 
     expect(element.querySelector('[role="status"]')?.textContent).toContain('Test User');
-    expect(element.querySelector('app-menu-overlay')).not.toBeNull();
+    expect(element.querySelector('app-home')).not.toBeNull();
     expect(element.querySelector('#email')).toBeNull();
-    Array.from(element.querySelectorAll<HTMLButtonElement>('app-menu-overlay button')).find(
+    Array.from(element.querySelectorAll<HTMLButtonElement>('app-home button')).find(
       (button) => button.textContent?.trim() === 'Log Out',
     )!.click();
     await fixture.whenStable();
 
     expect(auth.logout).toHaveBeenCalledOnce();
-    expect(element.querySelector('app-menu-overlay')).toBeNull();
+    expect(element.querySelector('app-home')).toBeNull();
     expect(element.querySelector('form')).not.toBeNull();
   });
 
@@ -847,16 +847,16 @@ describe('LoginOverlay', () => {
     await fixture.whenStable();
     const element: HTMLElement = fixture.nativeElement;
 
-    expect(element.querySelector('app-menu-overlay')).not.toBeNull();
+    expect(element.querySelector('app-home')).not.toBeNull();
     expect(element.querySelector('#email')).toBeNull();
 
     auth.logout.mockRejectedValue(new FirebaseError('auth/network-request-failed', 'Offline'));
-    Array.from(element.querySelectorAll<HTMLButtonElement>('app-menu-overlay button')).find(
+    Array.from(element.querySelectorAll<HTMLButtonElement>('app-home button')).find(
       (button) => button.textContent?.trim() === 'Log Out',
     )!.click();
     await fixture.whenStable();
 
-    expect(element.querySelector('app-menu-overlay')).not.toBeNull();
+    expect(element.querySelector('app-home')).not.toBeNull();
     expect(element.querySelector('[role="alert"]')?.textContent).toContain('Connection failed');
   });
 
@@ -865,12 +865,12 @@ describe('LoginOverlay', () => {
     await fixture.whenStable();
     const element: HTMLElement = fixture.nativeElement;
 
-    Array.from(element.querySelectorAll<HTMLButtonElement>('app-menu-overlay button')).find(
+    Array.from(element.querySelectorAll<HTMLButtonElement>('app-home button')).find(
       (button) => button.textContent?.trim() === 'Create',
     )!.click();
     await fixture.whenStable();
 
-    expect(element.querySelector('app-menu-overlay')).toBeNull();
+    expect(element.querySelector('app-home')).toBeNull();
     expect(element.querySelector('app-play-ground')).not.toBeNull();
     const menu = element.querySelector<HTMLDetailsElement>('app-game-controls details')!;
     expect(menu.open).toBe(false);

@@ -1,14 +1,14 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 
-import { MenuOverlay } from './menu-overlay';
-import { I18n } from '../../i18n/i18n';
-import { GameLibrary } from '../../services/game-library';
+import { Home } from './home';
+import { I18n } from '../../shared/i18n/i18n';
+import { GameLibrary } from '../../shared/services/game-library';
 import { afterEach, vi } from 'vitest';
 
-describe('MenuOverlay', () => {
-  let component: MenuOverlay;
-  let fixture: ComponentFixture<MenuOverlay>;
+describe('Home', () => {
+  let component: Home;
+  let fixture: ComponentFixture<Home>;
 
   beforeEach(async () => {
     Object.defineProperty(HTMLDialogElement.prototype, 'showModal', {
@@ -20,11 +20,11 @@ describe('MenuOverlay', () => {
       value: vi.fn(function (this: HTMLDialogElement) { this.open = false; }),
     });
     await TestBed.configureTestingModule({
-      imports: [MenuOverlay],
+      imports: [Home],
       providers: [provideRouter([]), { provide: GameLibrary, useValue: { list: async () => [] } }],
     }).compileComponents();
 
-    fixture = TestBed.createComponent(MenuOverlay);
+    fixture = TestBed.createComponent(Home);
     component = fixture.componentInstance;
     await fixture.whenStable();
   });
