@@ -6,6 +6,8 @@
 }
 
 .game {
+  // Keeps the padding inside the width, so that the board does not overflow the app frame.
+  box-sizing: border-box;
   width: min(620px, 100%);
   padding: 24px 0 100px;
 }

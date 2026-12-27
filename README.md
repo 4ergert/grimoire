@@ -19,7 +19,7 @@ and Firebase Realtime Database.
 - Castling, en passant, promotion, check, checkmate, and draw detection.
 - Animated piece movement (disabled by reduced-motion preferences) and a
   reversible board perspective.
-- Selectable board color themes (**Settings** in the game menu), remembered in
+- Selectable board color themes (**Board colors** in the game menu), remembered in
   the browser.
 - English/German language switcher (**EN | DE**, top right of every page and in
   the game menu bar), remembered in the browser (`grimoire.language`); the first
@@ -285,7 +285,14 @@ Data access is enforced by Firebase Security Rules, not by hiding the web key.
 
 ## Playing chess
 
-After signing in, select **Create** in the main menu. White moves first.
+After signing in, the pages share one frame: a sidebar (a tab bar at the bottom
+on phones) leads to **Home** (`/`), **Repertoire** (`/repertoire`), the open
+board (`/play`), **Create**, **Stockfish**, **About**, **Settings** (account)
+and **Log Out**. The browser's back button moves between these pages. The board
+stays as it is while you visit other pages; **Board** in the sidebar returns to
+it. Reloading `/play` starts a fresh board.
+
+Select **Create** in the sidebar to play. White moves first.
 
 1. Click a piece to select it and show its legal destinations, or drag it.
 2. Click or drop it on a destination to move or capture.
@@ -301,16 +308,20 @@ removes the current move and everything after it; if that was the main line, the
 next variation takes its place.
 
 Use the ☰ game menu for these controls. From 1000 px width the same actions
-appear in a navbar at the top instead:
+appear in a navbar at the top instead. On the board the sidebar shrinks to its
+icons; on phones the tab bar is hidden there.
 
 | Control | Behavior |
 | --- | --- |
 | **Analyse position** | Toggle analysis (games against Stockfish only; Create always analyses) |
 | **Create New** / **New game** | Immediately reset the position, move list and comments |
 | **Flip board** | Switch perspective, coordinates, and animation direction without changing the game |
-| **Settings** | Open the board color dialog |
-| **Main Menu** | Leave the board; unsaved progress is discarded |
+| **Board colors** | Open the board color dialog |
+| **Main Menu** | Close the board and go to the home page; unsaved progress is discarded |
 | **Log Out** | Sign out and return to the login form (not shown to guests) |
+
+Signed-in users see **Main Menu** and **Log Out** in the game menu only up to
+800 px width; on wider screens the sidebar offers them.
 
 **Save to repertoire** in the history header opens the library to name the game
 and choose a folder.
@@ -328,7 +339,7 @@ including its variations.
 
 ### Board colors
 
-**Settings** opens a dialog whose **Change board colors** button cycles through
+**Board colors** in the game menu opens a dialog whose **Change board colors** button cycles through
 the Classic, Walnut, Forest, Ocean, Rose, and Custom themes. The choice applies
 to light and dark squares and is stored in the browser's `localStorage`.
 
@@ -535,7 +546,7 @@ Before public operation:
   plan, the creation date, the prompts if available, and the terms in force at the time.
 
 Account data is retained until account deletion, without automatic inactivity
-deletion. In the signed-in main menu, **Settings > Delete account** requires confirmation
+deletion. When signed in, **Settings > Delete account** in the sidebar requires confirmation
 using the current password. After Firebase reauthentication, a single database
 update removes `/users/{uid}`, its `/usernames/{lowercase-username}` reservation,
 and `/gameLibrary/{uid}`, then the Firebase Auth
@@ -550,21 +561,27 @@ deployed Firebase rules with a disposable account before launch.
 
 HTML templates use the Angular parser and formatting rules in `.prettierrc`.
 Repeated view conditions use local `@let` bindings; gameplay and engine logic
-remain in their components and sessions. The library uses `[hidden]` on the
-mounted playground to preserve the current game while saving. The custom button
+remain in their components and sessions. The app layout keeps the open board
+mounted and only hides it (`[hidden]`) while another page is shown. The custom button
 uses its external template to project content into the existing native button.
 Dialogs use the native `<dialog>` element opened with `showModal()`.
+
+To add a page: create it under `src/app/pages/`, add its route to
+[app-pages.routes.ts](./src/app/app-pages.routes.ts) and a sidebar entry to
+the app layout.
 
 | Location | Responsibility |
 | --- | --- |
 | [play-ground/](./src/app/shared/components/play-ground/) | Playground coordinator and its sub-components: chessboard (click and drag input, animations), game menu, move history with comments, replay toolbar, Stockfish panel, training panel, and the settings, side-selection and game-over dialogs |
 | [play-ground/sessions/](./src/app/shared/components/play-ground/sessions/) | Game, replay and training state: legal moves, history, comments, PGN, outcome |
 | [game-library/](./src/app/shared/components/game-library/) | Folder browser, save forms, and deletion confirmation |
-| [app-shell/](./src/app/shared/components/app-shell/) | Auth actions and switching between login, home, library, and board |
+| [app-shell/](./src/app/shared/components/app-shell/) | Switching between login, guest board, and the signed-in app |
+| [app-layout/](./src/app/shared/components/app-layout/) | Sidebar, page frame, and the open board |
+| [account-dialog/](./src/app/shared/components/account-dialog/) | Account settings and deletion |
 | [login-form/](./src/app/shared/components/login-form/) | Sign-in and registration form with validation |
-| [home/](./src/app/pages/home/) | Signed-in home page: sidebar navigation, hero, and account settings |
+| [pages/](./src/app/pages/) | Home, repertoire, board, login, and legal pages |
 | [repertoire-overview/](./src/app/shared/components/repertoire-overview/) | Folder list on the home page with direct training start |
-| [services/](./src/app/shared/services/) | Firebase authentication, game-library access, and board color themes |
+| [services/](./src/app/shared/services/) | Firebase authentication, game-library access, board color themes, and the shared state of the signed-in pages |
 | [public/img/chess-pieces/](./public/img/chess-pieces/) | One transparent SVG per piece and color |
 | [legal/](./src/app/pages/legal/) | Public legal page drafts |
 | [database.rules.json](./database.rules.json) | Realtime Database access and validation rules |

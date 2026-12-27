@@ -1,155 +1,33 @@
-<aside class="sidebar">
-  <div class="brand">
-    <img src="icon/favicon.png" [attr.alt]="'Grimoire Icon' | t" />
-    <div>
-      <h1>Grimoire</h1>
-      <p>CHESS REPERTOIRE</p>
-    </div>
-  </div>
+<p class="auth_status" role="status">
+  {{ workspace.pending()
+    ? ('Please wait...' | t)
+    : ('Welcome back {name}' | t: { name: auth.username() || auth.user()?.email || '' }) }}
+</p>
 
-  <nav [attr.aria-label]="'Main Menu' | t">
-    @if (emailVerified()) {
-    <p class="nav_title">{{ 'Your area' | t }}</p>
-    <span class="nav_item active" aria-current="page">
-      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v10h14V10" /></svg>
-      {{ 'Home' | t }}
-    </span>
-    <button class="nav_item menu_button" type="button" [disabled]="pending()" (click)="library.emit()">
-      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19V5a2 2 0 012-2h12v14H7a2 2 0 000 4h12" /></svg>
-      {{ 'Repertoire' | t }}
-    </button>
-    <button class="nav_item menu_button" type="button" [disabled]="pending()" (click)="play.emit()">
-      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>
-      {{ 'Create' | t }}
-    </button>
-    <button class="nav_item menu_button" type="button" [attr.aria-label]="'Play against Stockfish' | t"
-      [title]="'Play against Stockfish' | t" [disabled]="pending()" (click)="computer.emit()">
-      <svg aria-hidden="true" viewBox="0 0 24 24">
-        <path d="M7 21h11M9 21c0-5 6-6 4-10l-4 2-3-2 6-7V2l3 3c4 4 3 10 2 16" />
-      </svg>
-      Stockfish
-    </button>
-    }
-    <button class="nav_item menu_button separated" type="button" [disabled]="pending()"
-      (click)="settings.showModal()">
-      <svg aria-hidden="true" viewBox="0 0 24 24">
-        <path d="M4 7h10M18 7h2M4 17h2M10 17h10" />
-        <circle cx="16" cy="7" r="2" />
-        <circle cx="8" cy="17" r="2" />
-      </svg>
-      {{ 'Settings' | t }}
-    </button>
-    <button class="nav_item menu_button logout" type="button" [disabled]="pending()" (click)="logout.emit()">
-      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 17l5-5-5-5M15 12H3M15 3h6v18h-6" /></svg>
-      {{ 'Log Out' | t }}
-    </button>
-  </nav>
-</aside>
+@if (auth.emailVerified()) {
+<section class="hero" aria-labelledby="hero-title">
+  <p class="kicker">{{ 'Your repertoire trainer' | t }}</p>
+  <h2 id="hero-title">{{ 'Every opening starts with a plan.' | t }}</h2>
+  <p>{{ 'Collect your variations and practise them move by move.' | t }}</p>
+  <button class="hero_button" type="button" [disabled]="workspace.pending()" (click)="workspace.openLibrary()">
+    {{ 'Open repertoire' | t }} <span aria-hidden="true">→</span>
+  </button>
+</section>
 
-<div class="content">
-  <header class="topbar">
-    <span>{{ 'Home' | t }}</span>
-    <app-language-switcher />
-  </header>
-
-  <p class="auth_status" role="status">
-    {{ pending() ? ('Please wait...' | t) : ('Welcome back {name}' | t: { name: username() }) }}
-  </p>
-
-  @if (error() && !settings.open) {
-  <p class="auth_error" role="alert">{{ error() | t }}</p>
+<app-repertoire-overview [pending]="workspace.pending()" (practise)="workspace.startTraining($event)"
+  (openLibrary)="workspace.openLibrary()" />
+} @else {
+<section class="verification">
+  <p>{{ 'Please verify your email address using the link in your inbox.' | t }}</p>
+  @if (workspace.verificationNotice()) {
+  <p class="auth_status" role="status">{{ workspace.verificationNotice() | t }}</p>
   }
-
-  @if (emailVerified()) {
-  <section class="hero" aria-labelledby="hero-title">
-    <p class="kicker">{{ 'Your repertoire trainer' | t }}</p>
-    <h2 id="hero-title">{{ 'Every opening starts with a plan.' | t }}</h2>
-    <p>{{ 'Collect your variations and practise them move by move.' | t }}</p>
-    <button class="hero_button" type="button" [disabled]="pending()" (click)="library.emit()">
-      {{ 'Open repertoire' | t }} <span aria-hidden="true">→</span>
-    </button>
-  </section>
-
-  <app-repertoire-overview [pending]="pending()" (practise)="practise.emit($event)" (openLibrary)="library.emit()" />
-  } @else {
-  <section class="verification">
-    <p>{{ 'Please verify your email address using the link in your inbox.' | t }}</p>
-    @if (verificationNotice()) {
-    <p class="auth_status" role="status">{{ verificationNotice() | t }}</p>
-    }
-    <button custom-button type="button" [disabled]="pending()" (click)="resendVerification.emit()">
-      {{ 'Resend verification email' | t }}
-    </button>
-    <button custom-button type="button" [disabled]="pending()" (click)="checkVerification.emit()">
-      {{ 'I have verified' | t }}
-    </button>
-  </section>
-  }
-
-  <footer class="page_footer">
-    <p>Grimoire · {{ 'Learn openings. Play with confidence.' | t }}</p>
-    <app-legal-footer />
-  </footer>
-</div>
-
-<dialog
-  #settings
-  aria-labelledby="settings-title"
-  (cancel)="pending() ? $event.preventDefault() : closeSettings(settings, deleteForm, deletion)"
->
-  <h2 id="settings-title">{{ 'Settings' | t }}</h2>
-  <details #deletion class="account-deletion">
-    <summary>{{ 'Delete account' | t }}</summary>
-    <p>
-      {{ 'Permanently delete your account, profile, and all saved folders and games. This cannot be undone. Enter your current password to confirm.' | t }}
-    </p>
-    <form #deleteForm (submit)="confirmDeletion($event, deleteForm, deletePassword)">
-      <fieldset [disabled]="pending()">
-        <label for="delete-password">{{ 'Current password' | t }}</label>
-        <div class="password_input">
-          <input
-            #deletePassword
-            id="delete-password"
-            [type]="deletionPasswordVisible() ? 'text' : 'password'"
-            autocomplete="current-password"
-            required
-          />
-          <button
-            class="password_visibility"
-            type="button"
-            [attr.aria-label]="deletionPasswordVisible() ? ('Hide password' | t) : ('Show password' | t)"
-            [attr.aria-pressed]="deletionPasswordVisible()"
-            (click)="deletionPasswordVisible.update((visible) => !visible)"
-          >
-            <svg aria-hidden="true" viewBox="0 0 24 24">
-              @if (deletionPasswordVisible()) {
-                <path d="M3 3l18 18M10.6 10.6a2 2 0 002.8 2.8" />
-                <path d="M9.9 5.2A10.8 10.8 0 0112 5c5.5 0 9 7 9 7a15.8 15.8 0 01-3.1 3.9M6.2 6.2C3.9 7.8 3 12 3 12s3.5 7 9 7a10.7 10.7 0 004.1-.8" />
-              } @else {
-                <path d="M3 12s3.5-7 9-7 9 7 9 7-3.5 7-9 7-9-7-9-7z" />
-                <circle cx="12" cy="12" r="2.5" />
-              }
-            </svg>
-          </button>
-        </div>
-        <button custom-button type="submit">
-          {{ pending() ? ('Please wait...' | t) : ('Permanently delete my account' | t) }}
-        </button>
-        <button type="button" (click)="deleteForm.reset(); deletion.open = false">{{ 'Cancel' | t }}</button>
-      </fieldset>
-    </form>
-    </details>
-
-    @if (error()) {
-      <p class="auth_error" role="alert">{{ error() | t }}</p>
-    }
-    <button
-      custom-button
-      type="button"
-      autofocus
-      [disabled]="pending()"
-      (click)="closeSettings(settings, deleteForm, deletion)"
-    >
-      {{ 'Back' | t }}
-    </button>
-  </dialog>
+  <button custom-button type="button" [disabled]="workspace.pending()"
+    (click)="workspace.resendVerificationEmail()">
+    {{ 'Resend verification email' | t }}
+  </button>
+  <button custom-button type="button" [disabled]="workspace.pending()" (click)="workspace.checkVerification()">
+    {{ 'I have verified' | t }}
+  </button>
+</section>
+}

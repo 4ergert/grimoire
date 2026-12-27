@@ -26,7 +26,6 @@ export class GameLibrary implements OnInit {
   readonly practise = output<GameFolder>();
   /** Emits when the user asks to create a new game. */
   readonly create = output<void>();
-  readonly close = output<void>();
   /** Folders (with their games) as last loaded or locally updated. */
   readonly folders = signal<GameFolder[]>([]);
   /** Id of the folder chosen as the target for saving; empty if none. */

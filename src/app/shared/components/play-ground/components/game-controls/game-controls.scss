@@ -72,6 +72,13 @@
   background: #ffdfbc30;
 }
 
+// Where the sidebar of the app frame is visible, it offers leaving and logging out.
+@media (min-width: 801px) {
+  :host(.framed) .leave {
+    display: none;
+  }
+}
+
 // From 1000px the actions sit in a navbar instead of the burger menu.
 @media (min-width: 1000px) {
   .game-menu {

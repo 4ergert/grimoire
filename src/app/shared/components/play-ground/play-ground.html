@@ -1,21 +1,22 @@
 @let isTraining = mode() === 'training';
 
-@if (choosingEngineSide()) {
+@if (active() && choosingEngineSide()) {
 <app-engine-side-dialog (choose)="startEngineGame($event.color, $event.strength)" (cancel)="back.emit()" />
 }
 
-@if (settingsOpen()) {
+@if (active() && settingsOpen()) {
 <app-settings-dialog (close)="settingsOpen.set(false)" />
 }
 
-@if (showResult()) {
+@if (active() && showResult()) {
 <app-game-over-dialog [title]="gameResult()!.title" [detail]="gameResult()!.detail" [canSave]="!guest()"
   (newGame)="chooseNewEngineGame()" (analyse)="analyseFinishedGame()" (save)="saveFinishedGame()"
   (menu)="back.emit()" (dismiss)="resultDismissed.set(true)" />
 }
 
 <section class="game" [class.game-wide]="!isTraining" [attr.aria-label]="'Chess playground' | t">
-  <app-game-controls [training]="isTraining" [computerGame]="computerGame()" [guest]="guest()" [pending]="pending()"
+  <app-game-controls [framed]="framed()" [training]="isTraining" [computerGame]="computerGame()" [guest]="guest()"
+    [pending]="pending()"
     [flipped]="flipped()" [analysis]="engineAnalysis()" (back)="back.emit()" (restart)="restart()"
     (logout)="logout.emit()" (flip)="flipped.set(!flipped())" (analyse)="setEngineMode('analysis')"
     (settings)="settingsOpen.set(true)">

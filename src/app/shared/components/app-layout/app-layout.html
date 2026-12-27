@@ -1,0 +1,113 @@
+<aside class="sidebar">
+  <div class="brand">
+    <img src="icon/favicon.png" [attr.alt]="'Grimoire Icon' | t" />
+    <div class="brand_name">
+      <h1>Grimoire</h1>
+      <p>CHESS REPERTOIRE</p>
+    </div>
+  </div>
+
+  <nav [attr.aria-label]="'Main Menu' | t">
+    <p class="nav_title">{{ 'Your area' | t }}</p>
+    @if (auth.emailVerified()) {
+    <a class="nav_item" routerLink="/" [class.active]="path() === '/'"
+      [attr.aria-current]="path() === '/' ? 'page' : null" [title]="'Home' | t">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v10h14V10" /></svg>
+      <span>{{ 'Home' | t }}</span>
+    </a>
+    <a class="nav_item" routerLink="/repertoire" [class.active]="path() === '/repertoire'"
+      [attr.aria-current]="path() === '/repertoire' ? 'page' : null" [title]="'Repertoire' | t">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19V5a2 2 0 012-2h12v14H7a2 2 0 000 4h12" /></svg>
+      <span>{{ 'Repertoire' | t }}</span>
+    </a>
+    @if (workspace.board()) {
+    <a class="nav_item board_link" routerLink="/play" [class.active]="onBoard()"
+      [attr.aria-current]="onBoard() ? 'page' : null" [title]="'Board' | t">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM4 12h16M12 4v16" /></svg>
+      <span>{{ 'Board' | t }}</span>
+    </a>
+    }
+    <button class="nav_item create" type="button" [title]="'Create' | t" [disabled]="workspace.pending()"
+      (click)="workspace.startPlaying()">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>
+      <span>{{ 'Create' | t }}</span>
+    </button>
+    <button class="nav_item stockfish" type="button" [attr.aria-label]="'Play against Stockfish' | t"
+      [title]="'Play against Stockfish' | t" [disabled]="workspace.pending()"
+      (click)="workspace.startPlaying(true)">
+      <svg aria-hidden="true" viewBox="0 0 24 24">
+        <path d="M7 21h11M9 21c0-5 6-6 4-10l-4 2-3-2 6-7V2l3 3c4 4 3 10 2 16" />
+      </svg>
+      <span>Stockfish</span>
+    </button>
+    }
+    <button class="nav_item about" type="button" [title]="'About' | t" (click)="aboutOpen.set(true)">
+      <svg aria-hidden="true" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 11v6M12 7.5v.5" />
+      </svg>
+      <span>{{ 'About' | t }}</span>
+    </button>
+    <button class="nav_item settings separated" type="button" [title]="'Settings' | t"
+      [disabled]="workspace.pending()" (click)="account.open()">
+      <svg aria-hidden="true" viewBox="0 0 24 24">
+        <path d="M4 7h10M18 7h2M4 17h2M10 17h10" />
+        <circle cx="16" cy="7" r="2" />
+        <circle cx="8" cy="17" r="2" />
+      </svg>
+      <span>{{ 'Settings' | t }}</span>
+    </button>
+    <button class="nav_item logout" type="button" [title]="'Log Out' | t" [disabled]="workspace.pending()"
+      (click)="workspace.logout()">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 17l5-5-5-5M15 12H3M15 3h6v18h-6" /></svg>
+      <span>{{ 'Log Out' | t }}</span>
+    </button>
+  </nav>
+</aside>
+
+<div class="content">
+  @if (auth.usernameUnavailable()) {
+  <p class="auth_error" role="alert">{{ 'Your username could not be loaded. Please try signing in again.' | t }}</p>
+  }
+
+  @if (!onBoard()) {
+  <header class="topbar">
+    <span>{{ title() | t }}</span>
+    <app-language-switcher />
+  </header>
+  }
+
+  @if (workspace.error() && !account.isOpen()) {
+  <p class="auth_error" [class.game_error]="onBoard()" role="alert">{{ workspace.error() | t }}</p>
+  }
+
+  @if (auth.emailVerified()) {
+  <router-outlet />
+  } @else {
+  <app-home />
+  }
+
+  @for (board of boards(); track board.id) {
+  <div class="board_view" [hidden]="!onBoard()">
+    <app-play-ground [framed]="true" [active]="onBoard()" [computerGame]="board.computerGame"
+      [openedGame]="board.openedGame" [storedPgn]="workspace.storedPgn()" [trainingFolder]="board.trainingFolder"
+      [pending]="workspace.pending()" (saveGame)="workspace.openLibrary($event)"
+      (updateGame)="workspace.updateSavedGame($event)" (back)="workspace.returnToMenu()"
+      (logout)="workspace.logout()" />
+  </div>
+  }
+
+  @if (!onBoard()) {
+  <footer class="page_footer">
+    <p>Grimoire · {{ 'Learn openings. Play with confidence.' | t }}</p>
+    <app-legal-footer />
+  </footer>
+  }
+</div>
+
+<app-account-dialog #account [pending]="workspace.pending()" [error]="workspace.error()"
+  (deleteAccount)="workspace.deleteAccount($event)" />
+
+@if (aboutOpen()) {
+<app-about-dialog (close)="aboutOpen.set(false)" />
+}

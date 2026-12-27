@@ -1,0 +1,55 @@
+<dialog
+  #dialog
+  aria-labelledby="settings-title"
+  (cancel)="$event.preventDefault(); close(deleteForm, deletion)"
+>
+  <h2 id="settings-title">{{ 'Settings' | t }}</h2>
+  <details #deletion class="account-deletion">
+    <summary>{{ 'Delete account' | t }}</summary>
+    <p>
+      {{ 'Permanently delete your account, profile, and all saved folders and games. This cannot be undone. Enter your current password to confirm.' | t }}
+    </p>
+    <form #deleteForm (submit)="confirmDeletion($event, deleteForm, deletePassword)">
+      <fieldset [disabled]="pending()">
+        <label for="delete-password">{{ 'Current password' | t }}</label>
+        <div class="password_input">
+          <input
+            #deletePassword
+            id="delete-password"
+            [type]="deletionPasswordVisible() ? 'text' : 'password'"
+            autocomplete="current-password"
+            required
+          />
+          <button
+            class="password_visibility"
+            type="button"
+            [attr.aria-label]="deletionPasswordVisible() ? ('Hide password' | t) : ('Show password' | t)"
+            [attr.aria-pressed]="deletionPasswordVisible()"
+            (click)="deletionPasswordVisible.update((visible) => !visible)"
+          >
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              @if (deletionPasswordVisible()) {
+                <path d="M3 3l18 18M10.6 10.6a2 2 0 002.8 2.8" />
+                <path d="M9.9 5.2A10.8 10.8 0 0112 5c5.5 0 9 7 9 7a15.8 15.8 0 01-3.1 3.9M6.2 6.2C3.9 7.8 3 12 3 12s3.5 7 9 7a10.7 10.7 0 004.1-.8" />
+              } @else {
+                <path d="M3 12s3.5-7 9-7 9 7 9 7-3.5 7-9 7-9-7-9-7z" />
+                <circle cx="12" cy="12" r="2.5" />
+              }
+            </svg>
+          </button>
+        </div>
+        <button custom-button type="submit">
+          {{ pending() ? ('Please wait...' | t) : ('Permanently delete my account' | t) }}
+        </button>
+        <button type="button" (click)="deleteForm.reset(); deletion.open = false">{{ 'Cancel' | t }}</button>
+      </fieldset>
+    </form>
+  </details>
+
+  @if (error()) {
+  <p class="auth_error" role="alert">{{ error() | t }}</p>
+  }
+  <button custom-button type="button" autofocus [disabled]="pending()" (click)="close(deleteForm, deletion)">
+    {{ 'Back' | t }}
+  </button>
+</dialog>

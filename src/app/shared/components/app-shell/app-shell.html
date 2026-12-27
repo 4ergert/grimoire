@@ -1,51 +1,6 @@
-@if (auth.user(); as user) {
+@if (auth.user()) {
   <main class="authenticated_view">
-    @if (auth.usernameUnavailable()) {
-      <p class="auth_error username_error" role="alert">{{ 'Your username could not be loaded. Please try signing in again.' | t }}</p>
-    }
-    @if (auth.emailVerified() && libraryOpen()) {
-      <app-game-library
-        [pgn]="savePgn()"
-        (close)="libraryOpen.set(false)"
-        (openGame)="openSavedGame($event)"
-        (practise)="startTraining($event)"
-        (create)="startCreating()"
-      />
-    }
-    @if (auth.emailVerified() && isPlaying()) {
-      <div class="game-container" [hidden]="libraryOpen()">
-        <app-play-ground
-          [computerGame]="computerGame()"
-          [openedGame]="openedGame()"
-          [storedPgn]="storedPgn()"
-          [trainingFolder]="trainingFolder()"
-          [pending]="pending()"
-          (saveGame)="openLibrary($event)"
-          (updateGame)="updateSavedGame($event)"
-          (back)="returnToMenu()"
-          (logout)="logout()"
-        />
-      </div>
-      @if (error()) {
-        <p class="auth_error game_error" role="alert">{{ error() | t }}</p>
-      }
-    } @else if (!auth.emailVerified() || !libraryOpen()) {
-      <app-home
-        [username]="auth.username() || user.email || ''"
-        [pending]="pending()"
-        [error]="error()"
-        [emailVerified]="auth.emailVerified()"
-        [verificationNotice]="verificationNotice()"
-        (resendVerification)="resendVerificationEmail()"
-        (checkVerification)="checkVerification()"
-        (play)="startPlaying()"
-        (computer)="startPlaying(true)"
-        (library)="openLibrary()"
-        (practise)="startTraining($event)"
-        (logout)="logout()"
-        (deleteAccount)="deleteAccount($event)"
-      />
-    }
+    <app-layout />
   </main>
 } @else if (guest()) {
   <main class="authenticated_view">
@@ -60,9 +15,9 @@
   </main>
 } @else {
   <app-login-form
-    [(signUp)]="isSignUp"
-    [pending]="pending()"
-    [error]="error()"
+    [(signUp)]="workspace.isSignUp"
+    [pending]="workspace.pending()"
+    [error]="workspace.error()"
     [nameTaken]="nameTaken()"
     (edited)="clearFormErrors()"
     (submitted)="authenticate($event)"

@@ -260,7 +260,7 @@ describe('GameLibrary component', () => {
     await fixture.whenStable();
     const element: HTMLElement = fixture.nativeElement;
     const button = element.querySelector<HTMLButtonElement>('button[custom-button]')!;
-    expect(button.querySelector('.custom_button')?.textContent?.trim()).toBe('Back');
+    expect(button.querySelector('.custom_button')).not.toBeNull();
     expect(button.querySelector('button')).toBeNull();
     expect(element.querySelector('#game-name')).toBeNull();
 

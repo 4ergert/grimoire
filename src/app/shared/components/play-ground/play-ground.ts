@@ -66,6 +66,10 @@ export class PlayGround {
   readonly computerGame = input(false);
   /** Whether the user is a guest (not signed in); guests cannot save games. */
   readonly guest = input(false);
+  /** Whether the board sits inside the app frame, which already offers leaving and logging out. */
+  readonly framed = input(false);
+  /** Whether the board is visible; dialogs are only open while it is. */
+  readonly active = input(true);
   /** Whether the user has picked a side for the current engine game. */
   readonly engineSideChosen = signal(false);
   /** Whether the settings dialog is open. */

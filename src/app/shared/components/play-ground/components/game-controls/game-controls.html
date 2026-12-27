@@ -30,15 +30,15 @@
   </button>
 
   <button type="button" (click)="menu.open = false; settings.emit()">
-    {{ 'Settings' | t }}
+    {{ 'Board colors' | t }}
   </button>
 
-  <button type="button" (click)="menu.open = false; back.emit()">
+  <button type="button" class="leave" (click)="menu.open = false; back.emit()">
     {{ 'Main Menu' | t }}
   </button>
 
   @if (!guest()) {
-  <button type="button" [disabled]="pending()" (click)="menu.open = false; logout.emit()">
+  <button type="button" class="leave" [disabled]="pending()" (click)="menu.open = false; logout.emit()">
     {{ 'Log Out' | t }}
   </button>
   }

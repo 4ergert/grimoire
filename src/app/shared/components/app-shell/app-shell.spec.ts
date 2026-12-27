@@ -2,15 +2,19 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { computed, signal } from '@angular/core';
 import { FirebaseError } from 'firebase/app';
 import { afterEach, vi } from 'vitest';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 
 import { AppShell } from './app-shell';
+import { appPages } from '../../../app-pages.routes';
 import { Auth, UsernameTakenError } from '../../services/auth';
+import { Workspace } from '../../services/workspace';
 import { GameLibrary } from '../../services/game-library';
 import { I18n } from '../../i18n/i18n';
 
 describe('AppShell', () => {
   let component: AppShell;
+  let workspace: Workspace;
+  let router: Router;
   let fixture: ComponentFixture<AppShell>;
   const update = vi.fn();
   const auth = {
@@ -40,7 +44,7 @@ describe('AppShell', () => {
     await TestBed.configureTestingModule({
       imports: [AppShell],
       providers: [
-        provideRouter([]),
+        provideRouter(appPages),
         { provide: Auth, useValue: auth },
         {
           provide: GameLibrary,
@@ -61,12 +65,26 @@ describe('AppShell', () => {
 
     fixture = TestBed.createComponent(AppShell);
     component = fixture.componentInstance;
+    workspace = TestBed.inject(Workspace);
+    router = TestBed.inject(Router);
+    await router.navigateByUrl('/');
     await fixture.whenStable();
   });
 
   afterEach(() => {
     Reflect.deleteProperty(HTMLDialogElement.prototype, 'showModal');
   });
+
+  const button = (label: string, scope = '') =>
+    Array.from(fixture.nativeElement.querySelectorAll(`${scope} button, ${scope} a`) as NodeListOf<HTMLElement>)
+      .find((element) => element.textContent?.trim() === label)!;
+
+  async function press(label: string, scope = ''): Promise<void> {
+    button(label, scope).click();
+    await fixture.whenStable();
+  }
+
+  const boardVisible = () => fixture.nativeElement.querySelector('.board_view:not([hidden])') !== null;
 
   it('should create', () => {
     expect(component).toBeTruthy();
@@ -83,7 +101,7 @@ describe('AppShell', () => {
   it('renders the sign-up form and validation errors in German', async () => {
     TestBed.inject(I18n).setLanguage('de');
     try {
-      component.isSignUp.set(true);
+      component.workspace.isSignUp.set(true);
       await fixture.whenStable();
       const element: HTMLElement = fixture.nativeElement;
       expect(element.textContent).toContain('Benutzername');
@@ -101,7 +119,7 @@ describe('AppShell', () => {
   });
 
   it('toggles login and confirmation password visibility independently', async () => {
-    component.isSignUp.set(true);
+    component.workspace.isSignUp.set(true);
     await fixture.whenStable();
     const element: HTMLElement = fixture.nativeElement;
     const password = element.querySelector<HTMLInputElement>('#password')!;
@@ -134,7 +152,7 @@ describe('AppShell', () => {
     await fixture.whenStable();
     expect(auth.sendVerificationEmail).toHaveBeenCalledOnce();
     expect(element.textContent).toContain('Verification email sent.');
-    expect(component.pending()).toBe(false);
+    expect(workspace.pending()).toBe(false);
   });
 
   it('blocks unverified access until checking the confirmation succeeds', async () => {
@@ -143,37 +161,39 @@ describe('AppShell', () => {
     await fixture.whenStable();
     const element: HTMLElement = fixture.nativeElement;
     expect(element.textContent).not.toContain('Stockfish');
-    component.startPlaying(true);
-    component.openLibrary();
-    component.openSavedGame({ folderId: 'folder', gameId: 'game', pgn: '1. e4 *' });
-    component.startTraining({ id: 'folder', name: 'Training', color: 'w', games: [] });
-    expect(component.isPlaying()).toBe(false);
-    expect(component.libraryOpen()).toBe(false);
-    expect(component.error()).toContain('Please verify');
+    workspace.startPlaying(true);
+    workspace.openLibrary();
+    workspace.openSavedGame({ folderId: 'folder', gameId: 'game', pgn: '1. e4 *' });
+    workspace.startTraining({ id: 'folder', name: 'Training', color: 'w', games: [] });
+    await fixture.whenStable();
+    expect(workspace.board()).toBeNull();
+    expect(router.url).toBe('/');
+    expect(workspace.error()).toContain('Please verify');
+    await router.navigateByUrl('/repertoire');
+    await fixture.whenStable();
+    expect(element.querySelector('app-game-library')).toBeNull();
     auth.refreshVerification.mockResolvedValueOnce(false);
-    await component.checkVerification();
-    expect(component.verificationNotice()).toContain('not verified yet');
+    await workspace.checkVerification();
+    expect(workspace.verificationNotice()).toContain('not verified yet');
     auth.refreshVerification.mockImplementationOnce(async () => {
       auth.user.set({ ...user, emailVerified: true });
       return true;
     });
-    const check = Array.from(element.querySelectorAll<HTMLButtonElement>('button'))
-      .find((button) => button.textContent?.trim() === 'I have verified')!;
-    check.click();
-    await fixture.whenStable();
+    await router.navigateByUrl('/');
+    await press('I have verified');
     expect(element.textContent).toContain('Stockfish');
     expect(element.textContent).not.toContain('I have verified');
-    component.startPlaying(true);
-    expect(component.isPlaying()).toBe(true);
+    workspace.startPlaying(true);
+    expect(workspace.board()?.computerGame).toBe(true);
   });
 
   it('reports verification check failures without unlocking the application', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     auth.user.set({ displayName: 'Test User', email: 'test@example.com', emailVerified: false });
     auth.refreshVerification.mockRejectedValueOnce(new Error('Offline'));
-    await component.checkVerification();
-    expect(component.error()).toContain('Verification could not be checked');
-    expect(component.pending()).toBe(false);
+    await workspace.checkVerification();
+    expect(workspace.error()).toContain('Verification could not be checked');
+    expect(workspace.pending()).toBe(false);
     expect(auth.emailVerified()).toBe(false);
   });
 
@@ -181,11 +201,11 @@ describe('AppShell', () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     auth.user.set({ displayName: 'Test User', email: 'test@example.com' });
     auth.sendVerificationEmail.mockRejectedValue(new FirebaseError('auth/too-many-requests', 'Limit'));
-    await component.resendVerificationEmail();
-    expect(component.error()).toContain('Too many requests');
-    expect(component.verificationNotice()).toBe('');
+    await workspace.resendVerificationEmail();
+    expect(workspace.error()).toContain('Too many requests');
+    expect(workspace.verificationNotice()).toBe('');
     expect(auth.user()).not.toBeNull();
-    expect(component.pending()).toBe(false);
+    expect(workspace.pending()).toBe(false);
   });
 
   it('confirms account deletion with a password and returns to login', async () => {
@@ -206,7 +226,7 @@ describe('AppShell', () => {
     expect(auth.deleteAccount).toHaveBeenCalledWith('current-password');
     expect(element.querySelector('app-home')).toBeNull();
     expect(element.querySelector('#email')).not.toBeNull();
-    expect(component.pending()).toBe(false);
+    expect(workspace.pending()).toBe(false);
   });
 
   it('allows cancelling account deletion without changing data', async () => {
@@ -226,14 +246,14 @@ describe('AppShell', () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     auth.user.set({ displayName: 'Test User', email: 'test@example.com' });
     auth.deleteAccount.mockRejectedValue(new FirebaseError('auth/invalid-credential', 'Invalid'));
-    component.pending.set(true);
-    await component.deleteAccount('wrong');
+    workspace.pending.set(true);
+    await workspace.deleteAccount('wrong');
     expect(auth.deleteAccount).not.toHaveBeenCalled();
-    component.pending.set(false);
-    await component.deleteAccount('wrong');
+    workspace.pending.set(false);
+    await workspace.deleteAccount('wrong');
     await fixture.whenStable();
-    expect(component.error()).toContain('The password is incorrect');
-    expect(component.pending()).toBe(false);
+    expect(workspace.error()).toContain('The password is incorrect');
+    expect(workspace.pending()).toBe(false);
     expect(fixture.nativeElement.querySelector('.auth_error')?.textContent)
       .toContain('Your account was not deleted');
     expect(auth.user()).not.toBeNull();
@@ -273,7 +293,7 @@ describe('AppShell', () => {
   });
 
   it('disables guest access while authentication is pending', async () => {
-    component.pending.set(true);
+    workspace.pending.set(true);
     await fixture.whenStable();
     const element: HTMLElement = fixture.nativeElement;
     const guest = Array.from(element.querySelectorAll<HTMLButtonElement>('button'))
@@ -287,68 +307,55 @@ describe('AppShell', () => {
     auth.user.set({ displayName: 'Test User', email: 'test@example.com' });
     await fixture.whenStable();
     const element: HTMLElement = fixture.nativeElement;
-    const click = async (label: string) => {
-      Array.from(element.querySelectorAll<HTMLButtonElement>('button'))
-        .find((button) => button.textContent?.trim() === label)!
-        .click();
-      await fixture.whenStable();
-    };
-    await click('Create');
-    expect(component.computerGame()).toBe(false);
+    await press('Create', 'nav');
+    expect(workspace.board()?.computerGame).toBe(false);
     expect(element.textContent).not.toContain('Play as White');
-    await click('Main Menu');
-    await click('Stockfish');
-    expect(component.computerGame()).toBe(true);
+    await press('Main Menu');
+    await press('Stockfish', 'nav');
+    expect(workspace.board()?.computerGame).toBe(true);
     expect(element.textContent).toContain('Play as White');
     expect(element.textContent).toContain('Play as Black');
-    await click('Play as White');
-    expect(element.querySelector('dialog')).toBeNull();
-    await click('New game');
-    expect(component.computerGame()).toBe(true);
-    await click('Main Menu');
-    await click('Create');
-    expect(component.computerGame()).toBe(false);
+    await press('Play as White');
+    expect(element.querySelector('app-play-ground dialog')).toBeNull();
+    await press('New game');
+    expect(workspace.board()?.computerGame).toBe(true);
+    await press('Main Menu');
+    await press('Create', 'nav');
+    expect(workspace.board()?.computerGame).toBe(false);
     expect(element.textContent).not.toContain('Play as Black');
   });
+
   it('should open a saved game from the menu and return from replay', async () => {
     auth.user.set({ displayName: 'Test User', email: 'test@example.com' });
     await fixture.whenStable();
     const element: HTMLElement = fixture.nativeElement;
-    const libraryButton = Array.from(element.querySelectorAll<HTMLButtonElement>('button')).find(
-      (button) => button.textContent?.trim() === 'Repertoire',
-    )!;
-    libraryButton.click();
-    await fixture.whenStable();
+    await press('Repertoire', 'nav');
+    expect(router.url).toBe('/repertoire');
     expect(element.querySelector('summary')?.textContent).toContain('Training');
     element.querySelector<HTMLButtonElement>('app-game-library li button')!.click();
     await fixture.whenStable();
+    expect(router.url).toBe('/play');
     expect(element.querySelector('app-game-library')).toBeNull();
     expect(element.querySelector('nav[aria-label="Move navigation"]')).not.toBeNull();
-    const menuButton = Array.from(
-      element.querySelectorAll<HTMLButtonElement>('app-play-ground button'),
-    ).find((button) => button.textContent?.trim() === 'Main Menu')!;
-    menuButton.click();
-    await fixture.whenStable();
+    await press('Main Menu', 'app-play-ground');
+    expect(router.url).toBe('/');
     expect(element.querySelector('app-home')).not.toBeNull();
+    expect(element.querySelector('app-play-ground')).toBeNull();
   });
 
   it('should start Create from a repertoire folder like the main menu does', async () => {
     auth.user.set({ displayName: 'Test User', email: 'test@example.com' });
     await fixture.whenStable();
     const element: HTMLElement = fixture.nativeElement;
-    Array.from(element.querySelectorAll<HTMLButtonElement>('button'))
-      .find((button) => button.textContent?.trim() === 'Repertoire')!
-      .click();
-    await fixture.whenStable();
+    await press('Repertoire', 'nav');
     expect(element.querySelector('app-game-library')).not.toBeNull();
 
     element.querySelector<HTMLButtonElement>('app-game-library .create_game_button')!.click();
     await fixture.whenStable();
 
     expect(element.querySelector('app-game-library')).toBeNull();
-    expect(element.querySelector('app-play-ground')).not.toBeNull();
-    expect(component.isPlaying()).toBe(true);
-    expect(component.computerGame()).toBe(false);
+    expect(boardVisible()).toBe(true);
+    expect(workspace.board()?.computerGame).toBe(false);
     expect(element.querySelector('.move-history')).not.toBeNull();
   });
 
@@ -356,28 +363,51 @@ describe('AppShell', () => {
     auth.user.set({ displayName: 'Test User', email: 'test@example.com' });
     await fixture.whenStable();
     const element: HTMLElement = fixture.nativeElement;
-    const click = async (label: string) => {
-      Array.from(element.querySelectorAll<HTMLButtonElement>('button'))
-        .find((button) => button.textContent?.trim() === label)!
-        .click();
+    const click = async (selector: string) => {
+      element.querySelector<HTMLButtonElement>(selector)!.click();
       await fixture.whenStable();
     };
-    await click('Create');
-    element.querySelector<HTMLButtonElement>('[data-square="e2"]')!.click();
-    await fixture.whenStable();
-    element.querySelector<HTMLButtonElement>('[data-square="e4"]')!.click();
-    await fixture.whenStable();
-    element.querySelector<HTMLButtonElement>('[data-square="e7"]')!.click();
-    await fixture.whenStable();
+    await press('Create', 'nav');
+    await click('[data-square="e2"]');
+    await click('[data-square="e4"]');
+    await click('[data-square="e7"]');
     const playground = element.querySelector('app-play-ground');
-    await click('Save to repertoire');
+    await press('Save to repertoire');
     expect(element.querySelector('app-game-library #game-name')).not.toBeNull();
-    expect(component.savePgn()).toContain('1. e4');
-    await click('Back');
+    expect(workspace.savePgn()).toContain('1. e4');
+    expect(boardVisible()).toBe(false);
+    await press('Board', 'nav');
+    expect(workspace.savePgn()).toBe('');
+    expect(boardVisible()).toBe(true);
     expect(element.querySelector('app-play-ground')).toBe(playground);
     expect(element.querySelector('[aria-label="e4 White Pawn"]')).not.toBeNull();
     expect(element.querySelector('[data-square="e7"]')?.classList.contains('selected')).toBe(true);
     expect(element.querySelector('.move-history')?.textContent).toContain('e4');
+  });
+
+  it('closes board dialogs while another page is open, so that it stays usable', async () => {
+    auth.user.set({ displayName: 'Test User', email: 'test@example.com' });
+    await fixture.whenStable();
+    const element: HTMLElement = fixture.nativeElement;
+    await press('Stockfish', 'nav');
+    expect(element.querySelector('app-engine-side-dialog')).not.toBeNull();
+
+    // As with the browser's back button.
+    await router.navigateByUrl('/');
+    await fixture.whenStable();
+    expect(element.querySelector('app-engine-side-dialog')).toBeNull();
+
+    await press('Board', 'nav');
+    expect(element.querySelector('app-engine-side-dialog')).not.toBeNull();
+  });
+
+  it('opens a fresh board when its address is entered directly', async () => {
+    auth.user.set({ displayName: 'Test User', email: 'test@example.com' });
+    await router.navigateByUrl('/play');
+    await fixture.whenStable();
+
+    expect(workspace.board()?.computerGame).toBe(false);
+    expect(boardVisible()).toBe(true);
   });
 
   it('adds a variation to a saved game and writes it back', async () => {
@@ -388,7 +418,7 @@ describe('AppShell', () => {
       element.querySelector<HTMLButtonElement>(selector)!.click();
       await fixture.whenStable();
     };
-    component.openSavedGame({ folderId: 'folder', gameId: 'game', pgn: '1. e4 e5 *' });
+    workspace.openSavedGame({ folderId: 'folder', gameId: 'game', pgn: '1. e4 e5 *' });
     await fixture.whenStable();
     expect(element.querySelector<HTMLButtonElement>('.update_button')!.disabled).toBe(true);
 
@@ -399,8 +429,8 @@ describe('AppShell', () => {
     expect(update).toHaveBeenCalledOnce();
     expect(update.mock.calls[0].slice(0, 2)).toEqual(['folder', 'game']);
     expect(update.mock.calls[0][2]).toContain('1. e4 (1. d4) 1... e5 *');
-    const button = element.querySelector<HTMLButtonElement>('.update_button')!;
-    expect(button.textContent?.trim()).toBe('Saved');
+    const saveChanges = element.querySelector<HTMLButtonElement>('.update_button')!;
+    expect(saveChanges.textContent?.trim()).toBe('Saved');
     expect(element.querySelector('[aria-label="d4 White Pawn"]')).not.toBeNull();
   });
 
@@ -418,13 +448,7 @@ describe('AppShell', () => {
     auth.user.set({ displayName: 'Test User', email: 'test@example.com' });
     await fixture.whenStable();
     const element: HTMLElement = fixture.nativeElement;
-    const click = async (label: string) => {
-      Array.from(element.querySelectorAll<HTMLButtonElement>('button'))
-        .find((button) => button.textContent?.trim() === label)!
-        .click();
-      await fixture.whenStable();
-    };
-    await click('Repertoire');
+    await press('Repertoire', 'nav');
     element.querySelector<HTMLElement>('app-game-library summary .summary-row p')!.click();
     await fixture.whenStable();
     expect(element.querySelector('app-game-library')).toBeNull();
@@ -436,8 +460,7 @@ describe('AppShell', () => {
     element.querySelector<HTMLButtonElement>('[aria-label="e5"]')!.click();
     await fixture.whenStable();
     expect(element.textContent).toContain('Round complete!');
-    await click('Main Menu');
-    await click('Create');
+    await press('Create', 'nav');
     expect(element.querySelector('.training-panel')).toBeNull();
     expect(element.querySelector('.move-history')).not.toBeNull();
     expect(element.querySelector('[aria-label="e2 White Pawn"]')).not.toBeNull();
@@ -445,16 +468,13 @@ describe('AppShell', () => {
 
   it('shows legal links in the login, sign-up and menu windows but not during a game', async () => {
     const element: HTMLElement = fixture.nativeElement;
-    const expectMenuLinks = () => {
-      expect(element.querySelector('app-home app-legal-footer')).not.toBeNull();
-    };
     const expectLinks = () => {
       expect(element.querySelector('app-legal-footer a[href="/impressum"]')).not.toBeNull();
       expect(element.querySelector('app-legal-footer a[href="/datenschutz"]')).not.toBeNull();
       expect(element.querySelector('app-legal-footer a[href="/nutzungsbedingungen"]')).not.toBeNull();
     };
     expectLinks();
-    component.isSignUp.set(true);
+    component.workspace.isSignUp.set(true);
     await fixture.whenStable();
     expectLinks();
     expect(element.querySelector('form a[href="/nutzungsbedingungen"]')).not.toBeNull();
@@ -464,8 +484,8 @@ describe('AppShell', () => {
     component.leaveGuest();
     auth.user.set({ displayName: 'Test User', email: 'test@example.com' });
     await fixture.whenStable();
-    expectMenuLinks();
-    component.startPlaying(true);
+    expectLinks();
+    workspace.startPlaying(true);
     await fixture.whenStable();
     expect(element.querySelector('app-legal-footer')).toBeNull();
   });
@@ -501,24 +521,30 @@ describe('AppShell', () => {
     );
   });
 
-  it('should preserve the mounted board while the library hides it', async () => {
+  it('keeps the board mounted while another page is open and drops it on logout', async () => {
     auth.user.set({ displayName: 'Test User', email: 'test@example.com' });
-    component.startPlaying(true);
+    await fixture.whenStable();
+    workspace.startPlaying(true);
     await fixture.whenStable();
     const element: HTMLElement = fixture.nativeElement;
     const playground = element.querySelector('app-play-ground');
 
-    component.openLibrary('1. e4 *');
+    workspace.openLibrary('1. e4 *');
     await fixture.whenStable();
-    expect(element.querySelector('.game-container')?.hasAttribute('hidden')).toBe(true);
+    expect(boardVisible()).toBe(false);
     expect(element.querySelector('app-play-ground')).toBe(playground);
     expect(element.querySelector('#game-name')).not.toBeNull();
 
-    component.libraryOpen.set(false);
+    await router.navigateByUrl('/play');
     await fixture.whenStable();
-    expect(element.querySelector('.game-container')?.hasAttribute('hidden')).toBe(false);
+    expect(boardVisible()).toBe(true);
     expect(element.querySelector('app-play-ground')).toBe(playground);
     expect(element.querySelector('app-game-library')).toBeNull();
+
+    // The session ends without the app's logout, e.g. in another tab.
+    auth.user.set(null);
+    await fixture.whenStable();
+    expect(workspace.board()).toBeNull();
   });
 
   it('should switch to sign up and back without keeping entered credentials', async () => {
@@ -603,7 +629,7 @@ describe('AppShell', () => {
   });
 
   it('validates sign-up fields, updates matching passwords and clears errors on mode switch', async () => {
-    component.isSignUp.set(true);
+    workspace.isSignUp.set(true);
     await fixture.whenStable();
     const element: HTMLElement = fixture.nativeElement;
     const form = element.querySelector<HTMLFormElement>('form')!;
@@ -654,11 +680,11 @@ describe('AppShell', () => {
     expect(auth.login).toHaveBeenCalledWith('test@example.com', 'test-password');
     expect(auth.register).not.toHaveBeenCalled();
     expect(form.querySelector<HTMLInputElement>('#password')!.value).toBe('');
-    expect(component.pending()).toBe(false);
+    expect(workspace.pending()).toBe(false);
   });
 
   it('should register the username and reject mismatched passwords', async () => {
-    component.isSignUp.set(true);
+    workspace.isSignUp.set(true);
     await fixture.whenStable();
     const form = fillForm(true);
     form.querySelector<HTMLInputElement>('#accept-terms')!.checked = true;
@@ -673,11 +699,11 @@ describe('AppShell', () => {
     await submit(form);
 
     expect(auth.register).toHaveBeenCalledWith('TestUser', 'test@example.com', 'test-password');
-    expect(component.error()).toBe('');
+    expect(workspace.error()).toBe('');
   });
 
   it('requires explicit acceptance of the Terms of Use before registration', async () => {
-    component.isSignUp.set(true);
+    workspace.isSignUp.set(true);
     await fixture.whenStable();
     const form = fillForm(true);
     form.querySelector<HTMLInputElement>('#accept-terms')!.checked = false;
@@ -695,7 +721,7 @@ describe('AppShell', () => {
   });
 
   it('allows single spaces in usernames and shows an occupied name under its field', async () => {
-    component.isSignUp.set(true);
+    workspace.isSignUp.set(true);
     await fixture.whenStable();
     const form = fillForm(true);
     const name = form.querySelector<HTMLInputElement>('#name')!;
@@ -714,7 +740,7 @@ describe('AppShell', () => {
   });
 
   it('keeps the mode and the taken name when the form is rebuilt during registration', async () => {
-    component.isSignUp.set(true);
+    component.workspace.isSignUp.set(true);
     await fixture.whenStable();
     // Firebase signs the new account in before the name reservation fails and removes it again.
     auth.register.mockImplementationOnce(async () => {
@@ -728,7 +754,7 @@ describe('AppShell', () => {
 
     expect(fixture.nativeElement.querySelector('#confirm-password')).not.toBeNull();
     expect(fieldError('name')).toContain('already in use');
-    expect(component.pending()).toBe(false);
+    expect(workspace.pending()).toBe(false);
   });
 
   it('shows the reserved profile name rather than the Auth display name', async () => {
@@ -760,7 +786,7 @@ describe('AppShell', () => {
     expect(fixture.nativeElement.querySelector('[role="alert"]').textContent).toContain(
       'The email or password is incorrect.',
     );
-    expect(component.pending()).toBe(false);
+    expect(workspace.pending()).toBe(false);
   });
 
   it('should prevent duplicate submissions while waiting', async () => {
@@ -778,16 +804,16 @@ describe('AppShell', () => {
 
     finish();
     await fixture.whenStable();
-    expect(component.pending()).toBe(false);
+    expect(workspace.pending()).toBe(false);
   });
 
   it('should report logout failures', async () => {
     auth.logout.mockRejectedValue(new FirebaseError('auth/network-request-failed', 'Offline'));
 
-    await component.logout();
+    await workspace.logout();
 
-    expect(component.error()).toContain('Connection failed');
-    expect(component.pending()).toBe(false);
+    expect(workspace.error()).toContain('Connection failed');
+    expect(workspace.pending()).toBe(false);
   });
 
   it('should display the restored session and log out', async () => {
@@ -799,10 +825,7 @@ describe('AppShell', () => {
     expect(element.querySelector('[role="status"]')?.textContent).toContain('Test User');
     expect(element.querySelector('app-home')).not.toBeNull();
     expect(element.querySelector('#email')).toBeNull();
-    Array.from(element.querySelectorAll<HTMLButtonElement>('app-home button')).find(
-      (button) => button.textContent?.trim() === 'Log Out',
-    )!.click();
-    await fixture.whenStable();
+    await press('Log Out', 'nav');
 
     expect(auth.logout).toHaveBeenCalledOnce();
     expect(element.querySelector('app-home')).toBeNull();
@@ -822,10 +845,7 @@ describe('AppShell', () => {
     expect(element.querySelector('#email')).toBeNull();
 
     auth.logout.mockRejectedValue(new FirebaseError('auth/network-request-failed', 'Offline'));
-    Array.from(element.querySelectorAll<HTMLButtonElement>('app-home button')).find(
-      (button) => button.textContent?.trim() === 'Log Out',
-    )!.click();
-    await fixture.whenStable();
+    await press('Log Out', 'nav');
 
     expect(element.querySelector('app-home')).not.toBeNull();
     expect(element.querySelector('[role="alert"]')?.textContent).toContain('Connection failed');
@@ -836,10 +856,7 @@ describe('AppShell', () => {
     await fixture.whenStable();
     const element: HTMLElement = fixture.nativeElement;
 
-    Array.from(element.querySelectorAll<HTMLButtonElement>('app-home button')).find(
-      (button) => button.textContent?.trim() === 'Create',
-    )!.click();
-    await fixture.whenStable();
+    await press('Create', 'nav');
 
     expect(element.querySelector('app-home')).toBeNull();
     expect(element.querySelector('app-play-ground')).not.toBeNull();

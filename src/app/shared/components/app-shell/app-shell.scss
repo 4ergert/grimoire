@@ -6,34 +6,12 @@
   min-height: 100vh;
 }
 
-.auth_error {
-  color: #ffb4ab;
-  text-align: center;
-}
-
 .authenticated_view {
-  position: relative;
   display: flex;
   justify-content: center;
   align-items: center;
   width: 100%;
   min-height: 100vh;
-}
-
-// Out of flow so it does not squeeze the full-width home page.
-.username_error {
-  position: fixed;
-  top: 0;
-  z-index: 2;
-  padding: 4px 16px;
-  background: #232323;
-}
-
-.game_error {
-  position: fixed;
-  right: 24px;
-  bottom: 80px;
-  z-index: 1;
 }
 
 .game-container {

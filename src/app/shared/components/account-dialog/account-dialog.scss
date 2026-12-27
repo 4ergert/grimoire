@@ -18,6 +18,10 @@ dialog {
   }
 }
 
+.auth_error {
+  color: #ffb4ab;
+}
+
 dialog::backdrop {
   background: #000000b3;
 }

@@ -1,18 +1,14 @@
 import { Routes } from '@angular/router';
 import { Login } from './pages/login/login';
 import { Legal } from './pages/legal/legal';
+import { appPages } from './app-pages.routes';
 
 /**
- * Application routes: the login page at the root, the three legal pages (all rendered by
- * {@link Legal}, selected through route `data`), and a catch-all redirect to the root.
+ * Application routes: the three legal pages (all rendered by {@link Legal}, selected through
+ * route `data`), the app at the root with its {@link appPages}, and a catch-all redirect.
  * Route titles are the English defaults; `Legal` overrides them when the language is German.
  */
 export const routes: Routes = [
-  {
-    path: '',
-    component: Login,
-    pathMatch: 'full',
-  },
   {
     path: 'impressum',
     component: Legal,
@@ -30,6 +26,11 @@ export const routes: Routes = [
     component: Legal,
     data: { terms: true },
     title: 'Terms of Use | Grimoire',
+  },
+  {
+    path: '',
+    component: Login,
+    children: appPages,
   },
   {
     path: '**',

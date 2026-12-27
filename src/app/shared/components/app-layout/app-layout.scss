@@ -1,0 +1,96 @@
+@use 'sidebar';
+
+:host {
+  display: grid;
+  grid-template-columns: 232px minmax(0, 1fr);
+  align-self: stretch;
+  width: 100%;
+  min-height: 100vh;
+  font-family: 'Segoe UI', Arial, sans-serif;
+  color: var(--secondary);
+  background: linear-gradient(135deg, rgba(16, 24, 30, 0.85), rgba(18, 23, 25, 0.74) 60%, rgba(22, 22, 21, 0.78));
+}
+
+.content {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 1200px;
+  padding: 36px 54px 24px 60px;
+}
+
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 14px;
+  border-bottom: sidebar.$line;
+  font-size: 14px;
+  text-transform: uppercase;
+}
+
+.auth_error {
+  color: #ffb4ab;
+}
+
+.game_error {
+  position: fixed;
+  right: 24px;
+  bottom: 80px;
+  z-index: 4;
+  padding: 4px 16px;
+  background: #232323;
+}
+
+.page_footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-top: auto;
+  padding-top: 40px;
+  font-size: 12px;
+
+  p {
+    margin: 0;
+  }
+
+  app-legal-footer {
+    width: auto;
+  }
+}
+
+// The board needs the width, so the sidebar shrinks to its icons.
+:host(.on-board) {
+  grid-template-columns: 72px minmax(0, 1fr);
+
+  .content {
+    max-width: none;
+    padding: 0 16px;
+    min-width: 0;
+  }
+}
+
+@media (max-width: 800px) {
+  :host,
+  :host(.on-board) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+
+  // Keeps the end of the page clear of the fixed tab bar.
+  .content {
+    padding: 16px 16px 96px;
+  }
+
+  // While playing, the board has the whole screen; its own menu leads back.
+  :host(.on-board) {
+    grid-template-rows: 1fr;
+
+    .content {
+      padding: 0 8px;
+    }
+  }
+}

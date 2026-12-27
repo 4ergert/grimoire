@@ -38,6 +38,7 @@ export const DE_PLAYGROUND: Record<string, string> = {
   'Create New': 'Neu erstellen',
   'Flip board': 'Brett drehen',
   Settings: 'Einstellungen',
+  'Board colors': 'Brettfarben',
   'Main Menu': 'Hauptmenü',
   'Log Out': 'Abmelden',
 

@@ -8,6 +8,7 @@ import { TranslatePipe } from '../../../../i18n/translate-pipe';
   imports: [NgTemplateOutlet, TranslatePipe],
   templateUrl: './game-controls.html',
   styleUrl: './game-controls.scss',
+  host: { '[class.framed]': 'framed()' },
 })
 export class GameControls {
   @ViewChild('menu') private menu?: ElementRef<HTMLDetailsElement>;
@@ -20,6 +21,8 @@ export class GameControls {
   readonly computerGame = input(false);
   /** Whether the user is a guest; hides the logout entry. */
   readonly guest = input(false);
+  /** Whether the app frame is around the board; its sidebar replaces leaving and logout on wide screens. */
+  readonly framed = input(false);
   /** Whether the board is currently flipped. */
   readonly flipped = input(false);
   /** Whether analysis mode is active (exposed as `aria-pressed` on the analysis entry). */

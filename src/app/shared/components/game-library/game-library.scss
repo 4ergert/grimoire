@@ -1,32 +1,25 @@
+$line: 1px solid rgba(255, 255, 255, 0.22);
+
 :host {
   display: block;
-  width: min(620px, 100%);
-  color: #ffdfbc;
+  width: 100%;
+  color: var(--secondary);
 }
 
 h2 {
-  font-size: 42px;
-  margin: 8px 0;
-}
-
-.game_library {
-  position: relative;
-  border: 1px solid #cdcdcdc3;
-  box-shadow: 0 0 4px rgba(0, 0, 0, 0.848);
-  background: #3f3f3f9a;
-  padding: 8px 24px 24px 24px;
-
+  margin: 0;
+  color: #faf7f3;
+  font: 400 40px/1.25 Georgia, serif;
 }
 
 .header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 16px;
+  padding-left: 25px;
+  border-left: 2px solid var(--accent);
+  margin-bottom: 32px;
 }
 
 section {
-  padding: 24px 0;
+  padding: 0;
 }
 
 form {
@@ -47,11 +40,13 @@ select {
 
 input,
 select {
-  background: #e0e0e062;
+  border: $line;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.08);
+  color: inherit;
 }
 
 select {
-  color: inherit;
   cursor: pointer;
   // Makes the native dropdown panel dark instead of white.
   color-scheme: dark;
@@ -60,7 +55,7 @@ select {
 // The native dropdown list ignores translucent backgrounds, so options need a solid colour.
 option {
   background: #2b2b2b;
-  color: #ffdfbc;
+  color: var(--accent);
 
   &:checked,
   &:hover {
@@ -81,7 +76,7 @@ summary {
 
 
 button {
-  border-radius: 0;
+  border-radius: 5px;
 }
 
 // Keeps the default display: list-item so the disclosure marker survives; the row inside
@@ -89,16 +84,15 @@ button {
 summary {
   padding: 4px 8px;
   margin-left: 1.25em;
+  color: #f5f3f0;
+  font-size: 17px;
+  font-weight: 600;
   list-style-position: outside;
 
   & p {
     margin: 0;
+    font-size: 14px;
     cursor: pointer;
-
-    &:hover {
-      color: #f7eee5;
-      text-shadow: 0 0 1px rgba(204, 203, 203, 0.623);
-    }
   }
 }
 
@@ -109,29 +103,23 @@ summary {
 }
 
 details {
-  margin: 16px 0;
-  padding: 4px 12px;
-  border: 1px solid #cdcdcdc3;
-  background: #3f3f3f9a;
+  padding: 16px 0;
+  border-bottom: $line;
 }
 
-.repertoire {
-  padding: 0;
-}
-
-.repertoire_folders {
-  border: 1px solid #cdcdcdc3;
-  box-shadow: 0 0 4px rgba(0, 0, 0, 0.848);
-  background: #2323239d;
-  padding: 4px 12px;
+.repertoire_folders > p:first-child {
+  margin: 0;
+  padding-bottom: 12px;
+  border-bottom: $line;
 }
 
 ul {
   padding: 0;
+  margin: 12px 0 0 1.25em;
 }
 
 li {
-  margin-top: 8px;
+  list-style: none;
 }
 
 .saved-game {
@@ -140,9 +128,8 @@ li {
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px;
-  border: 1px solid #cdcdcdc3;
-  background: #46464686;
-  padding: 4px 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  padding: 8px;
 }
 
 .delet_section {
@@ -190,8 +177,8 @@ li {
   &:hover:not(:disabled) {
     background: none;
     box-shadow: none;
-    // color: #f7eee5;
-    text-shadow: 0 0 3px rgba(204, 203, 203, 0.623);
+    text-decoration: underline;
+    text-underline-offset: 4px;
   }
 
   &:disabled {
@@ -206,13 +193,18 @@ li {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin: 16px 0 8px;
+  margin: 16px 0 0 1.25em;
 }
 
 .create_game_button,
 .delete_folder_button {
   display: block;
   width: fit-content;
+}
+
+.create_game_button {
+  color: var(--accent);
+  font-weight: 600;
 }
 
 .create_folder_section {
@@ -232,14 +224,11 @@ li {
 }
 
 .practise_tag {
-  background-image: linear-gradient(90deg, #ffdfbc, #ffdfbc);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  transition: all 0.3s ease;
-  
+  color: var(--accent);
+
   &:hover {
-    background-image: linear-gradient(90deg, #ffdfbc, rgb(243, 242, 242));
+    text-decoration: underline;
+    text-underline-offset: 4px;
   }
 }
 
@@ -251,7 +240,6 @@ li {
   vertical-align: middle;
   border: 1px solid #cdcdcdc3;
   background: #f5f5f5;
-  -webkit-text-fill-color: initial;
 
   &.black {
     background: #1a1a1a;
@@ -259,34 +247,16 @@ li {
 }
 
 @media (max-width: 500px) {
-  .game_library {
-    padding: 16px 8px 60px;
+  h2 {
+    font-size: 30px;
   }
 
-  .header button {
-    position: absolute;
-    right: 8px;
-    bottom: 8px;
+  .header {
+    padding-left: 16px;
   }
 
-  .repertoire_folders {
-    padding: 4px 8px;
-  }
-
-  details {
-    margin: 8px 0;
-    padding: 4px;
-  }
-
-  .saved-game {
-    padding: 8px;
-  }
-
-  .delete-game {
-    padding: 4px;
-  }
-
-  .practise_button {
-    margin: 8px 8px 8px auto;
+  ul,
+  .folder_actions {
+    margin-left: 0;
   }
 }

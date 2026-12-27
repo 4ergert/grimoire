@@ -126,7 +126,7 @@ describe('PlayGround', () => {
     const trigger = menu.querySelector('summary')!;
     const buttons = Array.from(menu.querySelectorAll('button'));
     expect(buttons.map((button) => button.textContent?.trim())).toEqual([
-      'Create New', 'Flip board', 'Settings', 'Main Menu', 'Log Out',
+      'Create New', 'Flip board', 'Board colors', 'Main Menu', 'Log Out',
     ]);
     expect(menu.open).toBe(false);
     trigger.click();

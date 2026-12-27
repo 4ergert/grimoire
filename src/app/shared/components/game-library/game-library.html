@@ -3,7 +3,6 @@
 <section class="game_library" [attr.aria-label]="'Saved games' | t" [attr.aria-busy]="pending()">
   <header class="header">
     <h2>{{ 'Repertoire' | t }}</h2>
-    <button custom-button type="button" (click)="close.emit()" [disabled]="pending()">{{ 'Back' | t }}</button>
   </header>
 
   <!-- Repertoire folders section -->

@@ -12,6 +12,7 @@ export const DE_ACCOUNT: Record<string, string> = {
   'Repertoire': 'Repertoire',
   'Play against Stockfish': 'Gegen Stockfish spielen',
   'Home': 'Startseite',
+  'Board': 'Brett',
   'Your area': 'Dein Bereich',
   'Your repertoire trainer': 'Dein Repertoire-Trainer',
   'Every opening starts with a plan.': 'Jede Eröffnung beginnt mit einem Plan.',
