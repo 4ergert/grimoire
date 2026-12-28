@@ -24,16 +24,23 @@
         tabindex="0"
         [attr.aria-describedby]="'variation-line-' + tooltipId + '-' + variation.rank"
       >
-        ({{ variation.evaluation || ('Calculating...' | t) }}) {{ variation.moves }}
+        {{ variation.rank }}) ({{ variation.evaluation || ('Calculating...' | t) }}) {{ variation.moves }}
         @if (variation.extraMoves) {
           <span class="variation-extra">{{ variation.extraMoves }}</span>
         }
-        <span
-          class="variation-tooltip"
-          role="tooltip"
-          [id]="'variation-line-' + tooltipId + '-' + variation.rank"
-        >{{ variation.fullLine }}</span>
+        <span class="variation-tooltip">
+          <span role="tooltip" [id]="'variation-line-' + tooltipId + '-' + variation.rank">{{ variation.fullLine }}</span>
+          @if (allowInsert()) {
+            <button type="button" class="insert-line" (click)="insert(variation.uci, $event)">
+              {{ 'Add to history' | t }}
+            </button>
+          }
+        </span>
       </p>
     }
+  }
+  <!-- Outside the result block, so that it stays while the analysis restarts. -->
+  @if ((mode() === 'analysis' || analysis()) && !analysisError() && pageCount() > 1) {
+    <button type="button" class="next-lines" (click)="nextLines()">{{ 'Next lines' | t }}</button>
   }
 </ng-template>

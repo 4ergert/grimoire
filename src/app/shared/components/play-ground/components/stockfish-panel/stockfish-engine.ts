@@ -72,7 +72,7 @@ export class StockfishEngine {
    * @param fen - Position to analyse; used to validate engine moves and to orient scores.
    * @param position - UCI `position` argument sent to the engine (e.g. `fen <fen> moves ...`).
    * @param skill - Stockfish Skill Level, integer 0-20.
-   * @param candidateCount - Number of lines (MultiPV) to compute, integer 1-5.
+   * @param candidateCount - Number of lines (MultiPV) to compute, integer 1-9.
    * @param randomize - Pick the final move randomly among the candidates of the deepest iteration instead of the best one.
    * @param depth - Optional positive integer search depth.
    */
@@ -83,8 +83,8 @@ export class StockfishEngine {
       return;
     }
     // Validate candidate count
-    if (!Number.isInteger(candidateCount) || candidateCount < 1 || candidateCount > 5) {
-      this.fail(tr('Stockfish candidate count must be an integer between 1 and 5.'));
+    if (!Number.isInteger(candidateCount) || candidateCount < 1 || candidateCount > 9) {
+      this.fail(tr('Stockfish candidate count must be an integer between 1 and 9.'));
       return;
     }
     // Validate search depth

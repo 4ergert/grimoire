@@ -252,6 +252,20 @@ export class GameSession {
     while (end.children.length) end = end.children[0];
     this.goTo(end);
   }
+  /**
+   * Records moves from the current position without leaving it, as a variation if the position
+   * already continues differently. Moves that are recorded already are not added twice.
+   *
+   * @param moves - Moves in UCI notation, e.g. `e2e4`.
+   * @throws If a move is illegal (propagated from chess.js); nothing is added then.
+   */
+  addLine(moves: string[]): void {
+    const chess = new Chess(this.position());
+    const line = moves.map((move) => chess.move(move));
+    let node = this.current;
+    for (const move of line) node = this.tree.add(node, move);
+    this.changed();
+  }
   /** Sets the comment of a move; text that is empty after normalization removes it. */
   setComment(id: number, text: string): void {
     const node = this.tree.find(id);

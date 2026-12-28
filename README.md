@@ -48,7 +48,7 @@ and Firebase Realtime Database.
 
 **Stockfish**
 
-- Local analysis with up to three candidate lines per position.
+- Local analysis with three numbered candidate lines, and further ones on request.
 - Games against the engine as White or Black on ten strength levels.
 - A dialog at the end of an engine game offers a new game, analysis of the
   game, saving it, or a return to the menu.
@@ -429,8 +429,14 @@ when you choose Black.
 The analysis area shows:
 
 - the evaluation from White's perspective and the search depth,
-- up to three candidate lines in SAN. Each line shows three half-moves, seven
-  from 1000 px width; hover or focus a line for its first 16 half-moves,
+- three candidate lines in SAN, numbered from the best one. Each line shows three
+  half-moves, seven from 1000 px width; hover or focus a line for its first 16
+  half-moves. **Next lines** shows lines 4–6, then 7–9, then the first three
+  again. Its first use restarts the analysis with nine lines, which reaches less
+  depth in the same time; a new position starts with three again. **Add to
+  history** below the full line records it from the current position without
+  leaving it, as a variation if the game already continues differently. It is not
+  offered during an engine game. Saved variations are practised in training,
 - an **evaluation bar** beside the board with the score underneath.
 
 Positions of opened saved games are analysed too. During an engine game, **Analyse

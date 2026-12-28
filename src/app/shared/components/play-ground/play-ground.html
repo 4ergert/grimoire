@@ -79,7 +79,8 @@
   }
   <app-stockfish-panel [position]="displayPosition()" [enginePosition]="enginePosition()" [mode]="engineMode()"
     [analysis]="engineAnalysis()" [playerColor]="playerColor()" [allowOpponent]="computerGame() && mode() === 'play'"
-    [strength]="engineStrength()" [gameOver]="gameOver()" (bestMove)="playEngineMove($event)" />
+    [strength]="engineStrength()" [gameOver]="gameOver()" (bestMove)="playEngineMove($event)"
+    [allowInsert]="canNavigate()" (insertLine)="game.addLine($event)" />
   <footer class="copyright">&copy; Julian Hergert</footer>
 </section>
 

@@ -6,6 +6,7 @@ import {
   effect,
   inject,
   input,
+  linkedSignal,
   output,
   signal,
   untracked,
@@ -20,6 +21,9 @@ import { EngineResult, StockfishEngine } from './stockfish-engine';
 const ANALYSIS_ENGINE = new InjectionToken<StockfishEngine>('Stockfish full-strength analysis');
 /** Search depth per opponent strength level; index is `strength - 1` (levels 1-10). */
 const OPPONENT_DEPTHS = [5, 6, 7, 9, 10, 12, 14, 16, 20, 26] as const;
+/** Analysis lines shown at once, and the number of lines that can be paged through. */
+const LINES_PER_PAGE = 3;
+const MAX_LINES = 9;
 
 /** `off`: engine idle; `analysis`: evaluate the position only; `opponent`: also play the side opposite to the player. */
 export type EngineMode = 'off' | 'analysis' | 'opponent';
@@ -67,8 +71,14 @@ export class StockfishPanel {
   readonly gameOver = input(false);
   /** Emits the engine's move once it is final for the displayed position, in opponent mode on the opponent's turn. */
   readonly bestMove = output<EngineMove>();
-  /** Bumped by `retry()` so the search effect runs again with unchanged inputs. */
+  /** Whether the analysis lines can be added to the move history. */
+  readonly allowInsert = input(false);
+  /** Emits the moves (UCI) of the analysis line the user wants in the move history. */
+  readonly insertLine = output<string[]>();
+  /** Bumped by `retry()` so the search effects run again with unchanged inputs. */
   private readonly retries = signal(0);
+  /** Lines the analysis computes. */
+  private readonly lineCount = computed(() => (this.allLines() ? MAX_LINES : LINES_PER_PAGE));
   /**
    * Result to display: the full-strength analysis engine's while the opponent is to move with
    * analysis enabled (the playing engine may be weakened), otherwise the playing engine's.
@@ -120,16 +130,28 @@ export class StockfishPanel {
     const value = score.value / 100;
     return `${value > 0 ? '+' : ''}${value.toFixed(2)}`;
   }
+  /** Which group of lines is shown; starts over for every position. */
+  private readonly page = linkedSignal({ source: this.position, computation: () => 0 });
+  /** Set once further lines were asked for; until then only one page is searched, which is deeper. */
+  private readonly allLines = linkedSignal({ source: this.position, computation: () => false });
+  /** Number of line groups of the position; `0` once the game is over. */
+  readonly pageCount = computed(() => {
+    const chess = new Chess(this.position());
+    if (this.gameOver() || chess.isGameOver()) return 0;
+    return Math.ceil(Math.min(MAX_LINES, chess.moves().length) / LINES_PER_PAGE);
+  });
   /**
-   * Top three variations of the current result as numbered SAN text: `moves` holds the first three
-   * plies, `extraMoves` the next four, `fullLine` up to 16 plies.
+   * The shown page of variations as numbered SAN text: `moves` holds the first three plies,
+   * `extraMoves` the next four, `fullLine` up to 16 plies.
    */
   readonly variations = computed(() => {
     const result = this.currentAnalysisResult();
     if (!result) return [];
-    return result.variations.slice(0, 3).map((variation) => {
+    const first = this.page() * LINES_PER_PAGE;
+    return result.variations.slice(first, first + LINES_PER_PAGE).map((variation) => {
       const chess = new Chess(result.fen);
-      const line = variation.line.slice(0, 16).map((move, index) => {
+      const moves = variation.line.slice(0, 16);
+      const line = moves.map((move, index) => {
         const color = chess.turn();
         const number = chess.moveNumber();
         const san = chess.move(move).san;
@@ -142,9 +164,17 @@ export class StockfishPanel {
         moves: line.slice(0, 3).join(' '),
         extraMoves: line.slice(3, 7).join(' '),
         fullLine: line.join(' '),
+        uci: moves,
       };
     });
   });
+
+  /** Emits the line. A mouse click also drops the focus, which would keep the tooltip over the other lines. */
+  insert(moves: string[], event: MouseEvent): void {
+    this.insertLine.emit(moves);
+    // `detail` is 0 for keyboard activation, where the focus has to stay.
+    if (event.detail) (event.currentTarget as HTMLElement).blur();
+  }
 
   constructor() {
     effect(() => {
@@ -170,6 +200,8 @@ export class StockfishPanel {
         opponentTurn && Number.isInteger(strength) && strength >= 1 && strength <= OPPONENT_DEPTHS.length
           ? OPPONENT_DEPTHS[strength - 1]
           : undefined;
+      // Only read for an analysis, so that paging never restarts the opponent's search.
+      const lineCount = opponentTurn ? candidateCount : this.lineCount();
       untracked(() => {
         if (stopped) this.engine.stop();
         else
@@ -177,14 +209,29 @@ export class StockfishPanel {
             fen,
             position,
             opponentTurn ? Math.round(((strength - 1) * 20) / 9) : 20,
-            opponentTurn ? candidateCount : 3,
+            lineCount,
             opponentTurn,
             opponentDepth,
           );
-        if (!stopped && opponentTurn && analysis)
-          this.analysisEngine.search(fen, position, 20, 3, false);
-        else this.analysisEngine.stop();
       });
+    });
+    effect(() => {
+      const fen = this.position();
+      const position = this.enginePosition();
+      const needed =
+        this.mode() === 'opponent' &&
+        this.analysis() &&
+        this.allowOpponent() &&
+        !this.gameOver() &&
+        !new Chess(fen).isGameOver() &&
+        new Chess(fen).turn() !== this.playerColor();
+      this.retries();
+      if (!needed) {
+        untracked(() => this.analysisEngine.stop());
+        return;
+      }
+      const lineCount = this.lineCount();
+      untracked(() => this.analysisEngine.search(fen, position, 20, lineCount, false));
     });
     effect(() => {
       const result: EngineResult | null = this.engine.result();
@@ -202,7 +249,16 @@ export class StockfishPanel {
     });
   }
 
-  /** Starts a fresh engine for both searches and re-runs the search effect, e.g. after an engine error. */
+  /**
+   * Shows the next group of lines and starts over after the last one. The first use restarts
+   * the analysis with more lines.
+   */
+  nextLines(): void {
+    this.allLines.set(true);
+    this.page.update((page) => (page + 1) % this.pageCount());
+  }
+
+  /** Starts a fresh engine for both searches and re-runs the search effects, e.g. after an engine error. */
   retry(): void {
     this.engine.reset();
     this.analysisEngine.reset();

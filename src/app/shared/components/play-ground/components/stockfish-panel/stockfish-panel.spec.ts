@@ -328,6 +328,61 @@ describe('Stockfish playground integration', () => {
     expect(analysis.postMessage).not.toHaveBeenCalledWith('go depth 5');
   });
 
+  it('inserts analysis lines as variations without leaving the position', async () => {
+    fixture.componentRef.setInput('computerGame', false);
+    await fixture.whenStable();
+    const worker = EngineWorker.instances[0];
+    worker.boot();
+    worker.receive('info depth 10 multipv 1 score cp 24 pv e2e4 e7e5 g1f3');
+    worker.receive('info depth 10 multipv 2 score cp 10 pv d2d4 d7d5');
+    await fixture.whenStable();
+    const element: HTMLElement = fixture.nativeElement;
+    const searches = worker.postMessage.mock.calls.length;
+    const insert = async (index: number) => {
+      element.querySelectorAll<HTMLButtonElement>('.insert-line')[index].click();
+      await fixture.whenStable();
+    };
+
+    await insert(0);
+    await insert(1);
+    await insert(1);
+
+    expect(playground.game.pgn()).toContain('1. e4 (1. d4 d5) 1... e5 2. Nf3 *');
+    expect(playground.game.cursor()).toBe(0);
+    expect(element.querySelector('.variation-row')?.textContent).toContain('d4');
+    expect(worker.postMessage.mock.calls).toHaveLength(searches);
+  });
+
+  it('offers no line insertion during a game against the engine', async () => {
+    playground.startEngineGame('b');
+    playground.setEngineMode('analysis');
+    await fixture.whenStable();
+    const [, analysis] = EngineWorker.instances;
+    analysis.boot();
+    analysis.receive('info depth 10 multipv 1 score cp 24 pv e2e4 e7e5');
+    await fixture.whenStable();
+
+    expect(fixture.nativeElement.querySelector('.variation')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('.insert-line')).toBeNull();
+  });
+
+  it('pages the analysis without restarting the opponent search', async () => {
+    playground.startEngineGame('b', 1);
+    playground.setEngineMode('analysis');
+    await fixture.whenStable();
+    const [opponent, analysis] = EngineWorker.instances;
+    opponent.boot();
+    analysis.boot();
+    const opponentCommands = opponent.postMessage.mock.calls.length;
+
+    fixture.nativeElement.querySelector('.analysis-summary .next-lines').click();
+    await fixture.whenStable();
+    analysis.receive('bestmove d2d4');
+
+    expect(analysis.postMessage).toHaveBeenCalledWith('setoption name MultiPV value 9');
+    expect(opponent.postMessage.mock.calls).toHaveLength(opponentCommands);
+  });
+
   it('uses a separate full-strength analysis search during weakened opponent play', async () => {
     playground.startEngineGame('b', 1);
     playground.setEngineMode('analysis');
@@ -447,12 +502,55 @@ describe('Stockfish playground integration', () => {
       line.childNodes[0].textContent?.trim(),
     );
     expect(lines).toEqual([
-      '(+0.24) 1.e4 e5',
-      '(-0.15) 1.d4 d5',
-      '(Mate in 3 for Black) 1.Nf3 Nf6',
+      '1) (+0.24) 1.e4 e5',
+      '2) (-0.15) 1.d4 d5',
+      '3) (Mate in 3 for Black) 1.Nf3 Nf6',
     ]);
     expect(summary.textContent).toContain('(White): +0.24');
     expect(playground.moveHistory()).toEqual([]);
+  });
+
+  it('pages through nine lines and starts over for a new position', async () => {
+    playground.setEngineMode('analysis');
+    await fixture.whenStable();
+    const worker = EngineWorker.instances[0];
+    worker.boot();
+    const summary: HTMLElement = fixture.nativeElement.querySelector('.analysis-summary');
+    const next = async () => {
+      summary.querySelector<HTMLButtonElement>('.next-lines')!.click();
+      await fixture.whenStable();
+    };
+    const shown = () =>
+      Array.from(summary.querySelectorAll('.variation'), (line) =>
+        line.childNodes[0].textContent?.trim().split(' ').at(-1),
+      );
+    const moves = ['e2e4', 'd2d4', 'g1f3', 'c2c4', 'g2g3', 'b2b3', 'f2f4', 'b1c3', 'e2e3'];
+
+    await next();
+    worker.receive('bestmove e2e4'); // ends the stopped three-line search
+    expect(worker.postMessage).toHaveBeenCalledWith('setoption name MultiPV value 9');
+    moves.forEach((move, index) =>
+      worker.receive(`info depth 10 multipv ${index + 1} score cp ${20 - index} pv ${move}`),
+    );
+    await fixture.whenStable();
+    expect(shown()).toEqual(['1.c4', '1.g3', '1.b3']);
+    expect(summary.querySelector('.variation')?.textContent).toContain('4) (');
+
+    const searches = worker.postMessage.mock.calls.length;
+    await next();
+    expect(shown()).toEqual(['1.f4', '1.Nc3', '1.e3']);
+    await next();
+    expect(shown()).toEqual(['1.e4', '1.d4', '1.Nf3']);
+    expect(worker.postMessage.mock.calls).toHaveLength(searches);
+
+    playground.select('e2');
+    playground.select('e4');
+    await fixture.whenStable();
+    worker.receive('bestmove e2e4');
+    expect(worker.postMessage).toHaveBeenLastCalledWith('go movetime 11111');
+    expect(worker.postMessage.mock.calls.slice(searches)).toContainEqual([
+      'setoption name MultiPV value 3',
+    ]);
   });
 
   it('provides each variation with a focusable tooltip containing at most 16 SAN moves', async () => {

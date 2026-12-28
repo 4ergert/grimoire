@@ -29,8 +29,9 @@ p {
     outline-offset: 3px;
   }
 
+  // `focus-within` keeps the tooltip open while its button has the focus.
   &:hover .variation-tooltip,
-  &:focus .variation-tooltip {
+  &:focus-within .variation-tooltip {
     display: block;
   }
 }
@@ -47,7 +48,7 @@ p {
   display: none;
   position: absolute;
   bottom: 100%;
-  left: 0;
+  left: 32px;
   z-index: 4;
   box-sizing: border-box;
   width: max-content;
@@ -59,6 +60,31 @@ p {
   color: #ffdfbc;
   box-shadow: 0 4px 12px #00000060;
   overflow-wrap: anywhere;
+}
+
+.next-lines,
+.insert-line {
+  margin-top: 8px;
+  padding: 4px 12px;
+  border: 1px solid #ffdfbc90;
+  border-radius: 5px;
+  background: transparent;
+  color: #ffdfbc;
+  font: inherit;
+  cursor: pointer;
+
+  &:hover {
+    background: #ffdfbc20;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #ffdfbc;
+    outline-offset: 2px;
+  }
+}
+
+.insert-line {
+  display: block;
 }
 
 [role='alert'] {
