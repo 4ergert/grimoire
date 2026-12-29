@@ -1,0 +1,127 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { computed, signal } from '@angular/core';
+import { Router, provideRouter } from '@angular/router';
+import { afterEach, vi } from 'vitest';
+
+import { AppLayout } from './app-layout';
+import { appPages } from '../../app-pages.routes';
+import { Auth } from '../../core/services/auth';
+import { Workspace } from '../../core/services/workspace';
+import { GameLibrary } from '../../core/services/game-library';
+import { I18n } from '../../core/i18n/i18n';
+
+describe('AppLayout', () => {
+  let fixture: ComponentFixture<AppLayout>;
+  let element: HTMLElement;
+  const verified = signal(true);
+  const auth = {
+    user: signal({ email: 'test@example.com' }),
+    username: signal('Ada'),
+    usernameUnavailable: signal(false),
+    emailVerified: computed(() => verified()),
+  };
+
+  const entries = () => Array.from(element.querySelectorAll<HTMLElement>('nav .nav_item'));
+  const labels = () => entries().map((entry) => entry.textContent?.trim());
+
+  beforeEach(async () => {
+    verified.set(true);
+    Object.defineProperty(HTMLDialogElement.prototype, 'showModal', {
+      configurable: true,
+      value: vi.fn(function (this: HTMLDialogElement) { this.open = true; }),
+    });
+    await TestBed.configureTestingModule({
+      imports: [AppLayout],
+      providers: [
+        provideRouter(appPages),
+        { provide: Auth, useValue: auth },
+        { provide: GameLibrary, useValue: { list: async () => [] } },
+      ],
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(AppLayout);
+    element = fixture.nativeElement;
+    await TestBed.inject(Router).navigateByUrl('/');
+    await fixture.whenStable();
+  });
+
+  afterEach(() => {
+    Reflect.deleteProperty(HTMLDialogElement.prototype, 'showModal');
+    vi.restoreAllMocks();
+  });
+
+  it('lists the areas including About and marks the current page', async () => {
+    expect(labels()).toEqual([
+      'Home', 'Repertoire', 'Create', 'Stockfish', 'About', 'Settings', 'Log Out',
+    ]);
+    expect(element.querySelector('[aria-current="page"]')?.textContent?.trim()).toBe('Home');
+
+    entries()[1].click();
+    await fixture.whenStable();
+    expect(element.querySelector('[aria-current="page"]')?.textContent?.trim()).toBe('Repertoire');
+    expect(element.querySelector('.topbar')?.textContent).toContain('Repertoire');
+    expect(element.querySelector('app-game-library')).not.toBeNull();
+  });
+
+  it('opens the about and settings dialogs from the sidebar', async () => {
+    element.querySelector<HTMLButtonElement>('nav .about')!.click();
+    await fixture.whenStable();
+    expect(element.querySelector('app-about-dialog dialog')).not.toBeNull();
+
+    const dialog = element.querySelector<HTMLDialogElement>('app-account-dialog dialog')!;
+    expect(dialog.open).toBe(false);
+    element.querySelector<HTMLButtonElement>('nav .settings')!.click();
+    expect(dialog.open).toBe(true);
+  });
+
+  it('disables actions while a request is pending, but keeps navigation usable', async () => {
+    TestBed.inject(Workspace).pending.set(true);
+    await fixture.whenStable();
+    const disabled = Array.from(element.querySelectorAll<HTMLButtonElement>('nav button:disabled'));
+
+    expect(disabled.map((button) => button.textContent?.trim())).toEqual([
+      'Create', 'Stockfish', 'Settings', 'Log Out',
+    ]);
+  });
+
+  it('only offers verification, About and account actions to unverified users', async () => {
+    verified.set(false);
+    await fixture.whenStable();
+
+    expect(labels()).toEqual(['About', 'Settings', 'Log Out']);
+    expect(element.textContent).toContain('I have verified');
+    expect(element.querySelector('app-legal-footer')).not.toBeNull();
+  });
+
+  it('offers working legal links', async () => {
+    const router = TestBed.inject(Router);
+    const navigate = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+    const links = element.querySelectorAll<HTMLAnchorElement>('app-legal-footer a');
+    const paths = ['/impressum', '/datenschutz', '/nutzungsbedingungen'];
+
+    expect(Array.from(links, (link) => link.getAttribute('href'))).toEqual(paths);
+    for (const [index, path] of paths.entries()) {
+      links[index].click();
+      const target = navigate.mock.calls.at(-1)![0];
+      expect(typeof target === 'string' ? target : router.serializeUrl(target)).toBe(path);
+    }
+  });
+
+  it('renders the frame, the home page and translated errors in German', async () => {
+    TestBed.inject(I18n).setLanguage('de');
+    try {
+      TestBed.inject(Workspace).error.set('The email or password is incorrect.');
+      await fixture.whenStable();
+      const text = element.textContent;
+      expect(text).toContain('Willkommen zurück, Ada');
+      expect(text).toContain('Jede Eröffnung beginnt mit einem Plan.');
+      expect(text).toContain('Über');
+      expect(text).toContain('Abmelden');
+      expect(text).toContain('Die E-Mail-Adresse oder das Passwort ist falsch.');
+      expect(element.querySelector('[aria-label="Gegen Stockfish spielen"]')).not.toBeNull();
+    } finally {
+      TestBed.inject(I18n).setLanguage('en');
+      localStorage.removeItem('grimoire.language');
+    }
+  });
+});

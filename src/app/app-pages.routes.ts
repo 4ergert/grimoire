@@ -1,7 +1,7 @@
 import { Routes } from '@angular/router';
-import { Home } from './pages/home/home';
-import { Repertoire } from './pages/repertoire/repertoire';
-import { BoardPage } from './pages/board/board-page';
+import { Home } from './features/home/home';
+import { Repertoire } from './features/library/repertoire';
+import { BoardPage } from './features/board/board-page';
 
 /** Pages shown inside the frame of the signed-in app. */
 export const appPages: Routes = [

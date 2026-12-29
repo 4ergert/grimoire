@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
-import { Login } from './pages/login/login';
-import { Legal } from './pages/legal/legal';
+import { Login } from './layout/login/login';
+import { Legal } from './features/legal/legal';
 import { appPages } from './app-pages.routes';
 
 /**

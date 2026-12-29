@@ -24,7 +24,7 @@ and Firebase Realtime Database.
 - English/German language switcher (**EN | DE**, top right of every page and in
   the game menu bar), remembered in the browser (`grimoire.language`); the first
   visit follows the browser language. English texts are the translation keys,
-  the German texts are in [src/app/shared/i18n/de/](./src/app/shared/i18n/de/).
+  the German texts are in [src/app/core/i18n/de/](./src/app/core/i18n/de/).
   A test fails if a translated text has no German entry. Opening names stay in
   English. The German legal pages are unreviewed translations of the English drafts.
 - Opening names and ECO codes, using a local snapshot of
@@ -90,7 +90,7 @@ Tests use Vitest with jsdom through the Angular unit-test builder. To run a
 single spec file:
 
 ```bash
-npx ng test --watch=false --include src/app/shared/components/play-ground/play-ground.spec.ts
+npx ng test --watch=false --include src/app/features/board/play-ground/play-ground.spec.ts
 ```
 
 Firebase is not mocked at module level: `Auth` and `GameLibrary` receive their
@@ -115,7 +115,7 @@ Existing accounts with longer email addresses or passwords cannot sign in
 through this form.
 
 The Firebase web configuration is in
-[auth.ts](./src/app/shared/services/auth.ts). When using your own Firebase
+[auth.ts](./src/app/core/services/auth.ts). When using your own Firebase
 project, replace it with that project's web app configuration.
 
 1. In Firebase Console, enable **Authentication > Sign-in method >
@@ -534,7 +534,7 @@ that `/stockfish/stockfish-19-lite-single.wasm` is served as
 silently if a module is missing. No Content-Security-Policy is set yet.
 On a host other than Apache, replicate these rules in its own configuration.
 
-The public legal pages in [legal.html](./src/app/pages/legal/legal.html) are
+The public legal pages in [legal.html](./src/app/features/legal/legal.html) are
 **unfinished, legally unreviewed English translations**, not a guarantee of legal compliance.
 Do not publish them as final notices.
 
@@ -575,23 +575,29 @@ mounted and only hides it (`[hidden]`) while another page is shown. The custom b
 uses its external template to project content into the existing native button.
 Dialogs use the native `<dialog>` element opened with `showModal()`.
 
-To add a page: create it under `src/app/pages/`, add its route to
+To add a page: create it in its folder under `src/app/features/`, add its route to
 [app-pages.routes.ts](./src/app/app-pages.routes.ts) and a sidebar entry to
 the app layout.
 
+The source is sorted by purpose: `core/` holds services and translations,
+`layout/` the frame around the pages, `features/` one folder per area, and
+`shared/` only what several areas use.
+
 | Location | Responsibility |
 | --- | --- |
-| [play-ground/](./src/app/shared/components/play-ground/) | Playground coordinator and its sub-components: chessboard (click and drag input, animations), game menu, move history with comments, replay toolbar, Stockfish panel, training panel, and the settings, side-selection and game-over dialogs |
-| [play-ground/sessions/](./src/app/shared/components/play-ground/sessions/) | Game, replay and training state: legal moves, history, comments, PGN, outcome |
-| [game-library/](./src/app/shared/components/game-library/) | Folder browser, save forms, and deletion confirmation |
-| [app-shell/](./src/app/shared/components/app-shell/) | Switching between login, guest board, and the signed-in app |
-| [app-layout/](./src/app/shared/components/app-layout/) | Sidebar, page frame, and the open board |
-| [account-dialog/](./src/app/shared/components/account-dialog/) | Account settings and deletion |
-| [login-form/](./src/app/shared/components/login-form/) | Sign-in and registration form with validation |
-| [pages/](./src/app/pages/) | Home, repertoire, board, login, and legal pages |
-| [repertoire-overview/](./src/app/shared/components/repertoire-overview/) | Folder list on the home page with direct training start |
-| [services/](./src/app/shared/services/) | Firebase authentication, game-library access, board color themes, and the shared state of the signed-in pages |
+| [core/services/](./src/app/core/services/) | Firebase authentication, game-library access, board color themes, and the shared state of the signed-in pages |
+| [core/i18n/](./src/app/core/i18n/) | Language service, translate pipe, and German texts |
+| [layout/login/](./src/app/layout/login/) | Root page with the background image |
+| [layout/app-shell/](./src/app/layout/app-shell/) | Switching between login, guest board, and the signed-in app |
+| [layout/app-layout/](./src/app/layout/app-layout/) | Sidebar, page frame, and the open board |
+| [features/auth/](./src/app/features/auth/) | Sign-in and registration form, account settings and deletion |
+| [features/home/](./src/app/features/home/) | Home page and its folder list with direct training start |
+| [features/library/](./src/app/features/library/) | Repertoire page: folder browser, save forms, and deletion confirmation |
+| [features/board/play-ground/](./src/app/features/board/play-ground/) | Coordinates the board, its panels, and the dialogs |
+| [features/board/sessions/](./src/app/features/board/sessions/) | Game and training state: move tree, legal moves, comments, PGN, outcome |
+| [features/board/](./src/app/features/board/) | One folder per part: chessboard, game menu, move history, Stockfish panel, training panel, dialogs |
+| [features/legal/](./src/app/features/legal/) | Public legal page drafts |
+| [shared/](./src/app/shared/) | Button, language switcher, legal footer, and about dialog |
 | [public/img/chess-pieces/](./public/img/chess-pieces/) | One transparent SVG per piece and color |
-| [legal/](./src/app/pages/legal/) | Public legal page drafts |
 | [database.rules.json](./database.rules.json) | Realtime Database access and validation rules |
 | [scripts/](./scripts/) | Opening data update and username migration/rule-test helpers |
