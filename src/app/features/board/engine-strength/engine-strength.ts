@@ -46,7 +46,7 @@ import { TranslatePipe } from '../../../core/i18n/translate-pipe';
     }
 
     select:focus-visible {
-      outline: 2px solid #ffdfbc;
+      outline: 2px solid var(--text);
       outline-offset: 3px;
     }
   `,

@@ -105,7 +105,7 @@
 .rank-labels,
 .file-labels {
   display: grid;
-  color: #ffdfbc;
+  color: var(--text);
   font-family: Georgia, serif;
   font-size: clamp(12px, 2.5vw, 16px);
   line-height: 1;
@@ -141,7 +141,7 @@
   grid-column: 3;
   grid-row: 3;
   justify-self: center;
-  color: #ffdfbc;
+  color: var(--text);
   font-size: 9px;
   line-height: 16px;
   text-shadow: 0 1px 3px #000;

@@ -6,7 +6,7 @@
 .promotion {
   display: flex;
   justify-content: space-between;
-  color: #ffdfbc;
+  color: var(--text);
 }
 
 .promotion {
@@ -18,7 +18,7 @@
   display: flex;
   flex-direction: column;
   margin: 16px 0;
-  color: #ffdfbc;
+  color: var(--text);
   overflow-wrap: anywhere;
   background-color: #99979765;
   padding: 8px 16px;

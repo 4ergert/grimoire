@@ -4,10 +4,10 @@
 
 a,
 h2 {
-  color: #ffed84;
+  color: var(--highlight);
 }
 
 a:focus-visible {
-  outline: 2px solid #ffed84;
+  outline: 2px solid var(--highlight);
   outline-offset: 4px;
 }

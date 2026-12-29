@@ -29,9 +29,9 @@ import { TranslatePipe } from '../../../core/i18n/translate-pipe';
       box-sizing: border-box;
       width: min(420px, calc(100% - 32px));
       padding: 24px;
-      border: 1px solid #ffdfbc90;
-      background: #232323;
-      color: #ffdfbc;
+      border: 1px solid var(--text-frame);
+      background: var(--surface);
+      color: var(--text);
       text-align: center;
     }
 

@@ -37,14 +37,14 @@ interface Opening {
     .opening, .opening-error {
       margin: 0;
       height: 45px;
-      color: #ffdfbc;
+      color: var(--text);
       overflow-wrap: anywhere;
       display: flex;
       align-items: center;
       justify-content: center;
     }
     a { color: inherit; }
-    .opening-error { color: #ffb4ab; }
+    .opening-error { color: var(--danger); }
   `,
 })
 export class OpeningName {

@@ -4,7 +4,7 @@
 
 .stockfish-panel {
   margin: 16px 0;
-  color: #ffdfbc;
+  color: var(--text);
   overflow-wrap: anywhere;
 }
 
@@ -25,7 +25,7 @@ p {
   position: relative;
 
   &:focus-visible {
-    outline: 2px solid #ffdfbc;
+    outline: 2px solid var(--text);
     outline-offset: 3px;
   }
 
@@ -54,10 +54,10 @@ p {
   width: max-content;
   max-width: min(360px, calc(100vw - 48px));
   padding: 8px 12px;
-  border: 1px solid #ffdfbc90;
+  border: 1px solid var(--text-frame);
   border-radius: 8px;
-  background: #232323;
-  color: #ffdfbc;
+  background: var(--surface);
+  color: var(--text);
   box-shadow: 0 4px 12px #00000060;
   overflow-wrap: anywhere;
 }
@@ -66,19 +66,19 @@ p {
 .insert-line {
   margin-top: 8px;
   padding: 4px 12px;
-  border: 1px solid #ffdfbc90;
+  border: 1px solid var(--text-frame);
   border-radius: 5px;
   background: transparent;
-  color: #ffdfbc;
+  color: var(--text);
   font: inherit;
   cursor: pointer;
 
   &:hover {
-    background: #ffdfbc20;
+    background: color-mix(in srgb, var(--text) 12%, transparent);
   }
 
   &:focus-visible {
-    outline: 2px solid #ffdfbc;
+    outline: 2px solid var(--text);
     outline-offset: 2px;
   }
 }
@@ -88,5 +88,5 @@ p {
 }
 
 [role='alert'] {
-  color: #ffb4ab;
+  color: var(--danger);
 }

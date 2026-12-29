@@ -116,7 +116,7 @@ h3 {
   color: var(--secondary);
 
   &.error {
-    color: #ffb4ab;
+    color: var(--danger);
   }
 }
 

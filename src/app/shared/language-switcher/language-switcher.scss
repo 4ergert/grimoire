@@ -11,7 +11,7 @@
   box-sizing: border-box;
   border: 1px solid #f8f8f8c4;
   border-radius: 999px;
-  background: #23232364;
+  background: color-mix(in srgb, var(--surface) 39%, transparent);
   backdrop-filter: blur(2px);
 }
 
@@ -45,7 +45,7 @@ button {
   transition: color 0.2s ease;
 
   &[aria-pressed='true'] {
-    color: #232323;
+    color: var(--surface);
     font-weight: 700;
   }
 

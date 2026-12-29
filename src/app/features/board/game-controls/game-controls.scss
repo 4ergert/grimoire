@@ -8,7 +8,7 @@
 .game-menu {
   margin-left: auto;
   position: relative;
-  color: #ffdfbc;
+  color: var(--text);
   transition: all 0.2s ease-in-out;
 
   &:hover {
@@ -34,7 +34,7 @@
   display: grid;
   min-width: 150px;
   padding: 8px;
-  border: 1px solid #ffdfbc90;
+  border: 1px solid var(--text-frame);
   background: #636363e7;
   box-shadow: 0 4px 12px #00000060;
 }
@@ -43,7 +43,7 @@
   display: none;
   margin-left: auto;
   gap: 16px;
-  color: #ffdfbc;
+  color: var(--text);
 }
 
 .game-menu-actions button,
@@ -59,7 +59,7 @@
 
   &:hover:not(:disabled),
   &:focus-visible {
-    background: #ffdfbc20;
+    background: color-mix(in srgb, var(--text) 12%, transparent);
   }
 
   &:disabled {
@@ -69,7 +69,7 @@
 }
 
 .game-nav button[aria-pressed='true'] {
-  background: #ffdfbc30;
+  background: color-mix(in srgb, var(--text) 19%, transparent);
 }
 
 // Where the sidebar of the app frame is visible, it offers leaving and logging out.

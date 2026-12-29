@@ -581,7 +581,8 @@ the app layout.
 
 The source is sorted by purpose: `core/` holds services and translations,
 `layout/` the frame around the pages, `features/` one folder per area, and
-`shared/` only what several areas use.
+`shared/` only what several areas use. Recurring colors are CSS variables in
+[styles.scss](./src/styles.scss).
 
 | Location | Responsibility |
 | --- | --- |

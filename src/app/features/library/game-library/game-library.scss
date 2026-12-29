@@ -64,7 +64,7 @@ option {
   }
 
   &:disabled {
-    color: #ffdfbc80;
+    color: color-mix(in srgb, var(--text) 50%, transparent);
   }
 }
 
@@ -220,7 +220,7 @@ li {
 }
 
 [role='alert'] {
-  color: #ffb4ab;
+  color: var(--danger);
 }
 
 .practise_tag {

@@ -5,6 +5,15 @@
   --secondary: #c0c0c0;
   --accent: #00ffbb;
   // --accent: #ffdfbc;
+  // Text and frames on dark surfaces. Set --text to var(--accent) to let them follow the accent.
+  --text: #ffdfbc;
+  --text-frame: color-mix(in srgb, var(--text) 56%, transparent);
+  --text-line: color-mix(in srgb, var(--text) 33%, transparent);
+  // Labels and links of the login and legal pages.
+  --highlight: #ffed84;
+  // Background of dialogs and pop-ups.
+  --surface: #232323;
+  --danger: #ffb4ab;
 }
 
 body {

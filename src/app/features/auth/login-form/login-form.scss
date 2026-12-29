@@ -53,7 +53,7 @@ fieldset {
 }
 
 .auth_error {
-  color: #ffb4ab;
+  color: var(--danger);
   text-align: center;
 }
 
@@ -73,7 +73,7 @@ fieldset {
 label {
   font-size: 16px;
   letter-spacing: 1.5px;
-  color: #ffed84;
+  color: var(--highlight);
 }
 
 .password_input {
@@ -96,7 +96,7 @@ label {
   padding: 4px;
   border: 0;
   background: transparent;
-  color: #ffed84;
+  color: var(--highlight);
   cursor: pointer;
   transform: translateY(-50%);
 
@@ -111,7 +111,7 @@ label {
   }
 
   &:focus-visible {
-    outline: 2px solid #ffed84;
+    outline: 2px solid var(--highlight);
     outline-offset: 2px;
   }
 }
@@ -123,24 +123,26 @@ input {
   padding: 8px 16px;
   border-radius: 8px;
   border: 1px solid rgb(253, 253, 253);
-  color: #ffed84;
+  color: var(--highlight);
   caret-color: #fff;
   background-color: transparent;
   backdrop-filter: blur(2px);
 }
 
+$glow: color-mix(in srgb, var(--highlight) 58%, transparent);
+
 input {
   box-shadow:
-    0 0 20px #ffed8494,
-    inset 0 0 12px #ffed8494;
+    0 0 20px $glow,
+    inset 0 0 12px $glow;
 }
 
 input:focus {
   outline: none;
   box-shadow:
-    0 0 20px #ffed8494,
-    inset 0 0 12px #ffed8494,
-    0 0 8px #ffed8494;
+    0 0 20px $glow,
+    inset 0 0 12px $glow,
+    0 0 8px $glow;
 }
 
 input:autofill,
@@ -149,8 +151,8 @@ input:-webkit-autofill {
   -webkit-text-fill-color: #fff1a1;
   caret-color: #fff;
   box-shadow:
-    0 0 20px #ffed8494,
-    inset 0 0 12px #ffed8494,
+    0 0 20px $glow,
+    inset 0 0 12px $glow,
     inset 0 0 0 1000px rgba(126, 125, 125, 0.262);
   transition: background-color 99999s ease-out;
 }
@@ -163,7 +165,7 @@ input[aria-invalid='true'] {
 }
 
 input[aria-invalid='true']:focus-visible {
-  outline: 2px solid #ffed84;
+  outline: 2px solid var(--highlight);
   outline-offset: 2px;
 }
 
@@ -178,7 +180,7 @@ input[aria-invalid='true']:focus-visible {
     height: 18px;
     margin: 2px 0 0;
     padding: 0;
-    accent-color: #ffed84;
+    accent-color: var(--highlight);
   }
 
   label {
@@ -187,7 +189,7 @@ input[aria-invalid='true']:focus-visible {
 }
 
 .field_hint a {
-  color: #ffed84;
+  color: var(--highlight);
 }
 
 .field_error {
@@ -221,7 +223,7 @@ input[aria-invalid='true']:focus-visible {
     font: inherit;
     font-size: 20px;
     font-weight: 600;
-    color: #ffed84;
+    color: var(--highlight);
     text-shadow: 0 0 4px #dfdfdd;
     cursor: pointer;
     margin-top: 8px;

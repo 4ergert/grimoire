@@ -107,7 +107,7 @@ app-move-history {
   justify-content: space-between;
   align-items: center;
   gap: 12px;
-  color: #ffdfbc;
+  color: var(--text);
 }
 
 .analysis-row {
@@ -151,16 +151,16 @@ app-move-history {
   flex: 1;
   min-width: 0;
   min-height: 104px;
-  color: #ffdfbc;
+  color: var(--text);
   overflow-wrap: anywhere;
-  background: #23232364;
-  border: 1px solid #ffdfbc90;
+  background: color-mix(in srgb, var(--surface) 39%, transparent);
+  border: 1px solid var(--text-frame);
   padding: 4px 8px;
 }
 
 .copyright {
   margin-top: 12px;
-  color: #ffdfbc;
+  color: var(--text);
   text-align: center;
   font-size: 12px;
 }

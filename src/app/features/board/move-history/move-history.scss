@@ -4,9 +4,9 @@
 
 .move-history {
   margin-top: 20px;
-  color: #ffdfbc;
+  color: var(--text);
   background: #3f3f3f9a;
-  border: solid 1px #ffdfbc54;
+  border: solid 1px var(--text-line);
   box-shadow: 0 0 8px 2px #0000004d;
   padding: 4px;
 
@@ -33,7 +33,7 @@
   td {
     padding: 8px;
     text-align: left;
-    border-bottom: 1px solid #ffdfbc40;
+    border-bottom: 1px solid color-mix(in srgb, var(--text) 25%, transparent);
     overflow-wrap: anywhere;
   }
 
@@ -71,9 +71,9 @@
   box-sizing: border-box;
   width: 100%;
   padding: 4px 6px;
-  color: #ffdfbc;
+  color: var(--text);
   background: #0505059a;
-  border: 1px solid #ffdfbc54;
+  border: 1px solid var(--text-line);
   font: inherit;
 }
 
@@ -95,7 +95,7 @@
 
   &:hover,
   &:focus-visible {
-    background: #ffdfbc24;
+    background: color-mix(in srgb, var(--text) 14%, transparent);
   }
 }
 
@@ -160,7 +160,7 @@
   padding-top: 0;
 }
 
-$branch: 2px solid #ffdfbc55;
+$branch: 2px solid var(--text-line);
 
 .variation-tree {
   margin: 0 0 0 16px;
@@ -260,7 +260,7 @@ $branch: 2px solid #ffdfbc55;
 
   &:hover,
   &:focus-visible {
-    background: #ffdfbc24;
+    background: color-mix(in srgb, var(--text) 14%, transparent);
     text-decoration: underline;
   }
 
@@ -276,8 +276,8 @@ textarea {
   box-sizing: border-box;
   width: 100%;
   margin: 8px 0;
-  color: #ffdfbc;
+  color: var(--text);
   background: #0505059a;
-  border: 1px solid #ffdfbc54;
+  border: 1px solid var(--text-line);
   font: inherit;
 }
