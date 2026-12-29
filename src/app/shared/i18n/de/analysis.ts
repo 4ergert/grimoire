@@ -10,6 +10,7 @@ export const DE_ANALYSIS: Record<string, string> = {
   'Add comment to {move}': 'Kommentar zu {move} hinzufügen',
   'Comment for {move}': 'Kommentar zu {move}',
   'Delete from this move': 'Ab diesem Zug löschen',
+  'Variations of move {number} ({count})': 'Varianten zu Zug {number} ({count})',
   'Save changes': 'Änderungen speichern',
   'Saved': 'Gespeichert',
   'PGN': 'PGN',

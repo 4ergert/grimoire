@@ -22,23 +22,21 @@ export interface HistoryMove {
   comment: string;
 }
 
+/** A line branching off; `label` is the move number to print in front of a move, or an empty string. */
+export interface Variation {
+  moves: (HistoryMove & { label: string })[];
+  /** Lines branching off this one, in the order of their branch points. */
+  variations: Variation[];
+}
+
 /** A full move of the main line. A side is `null` if it has no move in this row. */
 export interface TurnRow {
-  type: 'turn';
   number: number;
   white: HistoryMove | null;
   black: HistoryMove | null;
+  /** Lines that replace White's or Black's move of this turn. */
+  variations: Variation[];
 }
-
-/** A piece of a variation; `depth` is 1 for variations of the main line. */
-export interface VariationRow {
-  type: 'variation';
-  depth: number;
-  /** `label` is the move number to print in front of the move, or an empty string. */
-  moves: (HistoryMove & { label: string })[];
-}
-
-export type HistoryRow = TurnRow | VariationRow;
 
 /** Result of a finished game. */
 export interface GameOutcome {
@@ -58,44 +56,36 @@ function historyMove(node: MoveNode): HistoryMove {
   return { id, san: move!.san, name: `${turnNumber(node)}${dots} ${move!.san}`, comment };
 }
 
-function addVariation(rows: HistoryRow[], first: MoveNode, depth: number): void {
-  const variationMove = (node: MoveNode, resumed: boolean) => {
+/** The line starting with `first`, with the alternatives to its later moves as sub-variations. */
+function variation(first: MoveNode): Variation {
+  const variationMove = (node: MoveNode, starts: boolean) => {
     const white = node.move!.color === 'w';
-    const label = white ? `${turnNumber(node)}.` : resumed ? `${turnNumber(node)}...` : '';
+    const label = white ? `${turnNumber(node)}.` : starts ? `${turnNumber(node)}...` : '';
     return { ...historyMove(node), label };
   };
-  let row: VariationRow = { type: 'variation', depth, moves: [variationMove(first, true)] };
-  rows.push(row);
-  let interrupted = false;
+  const moves = [variationMove(first, true)];
+  const variations: Variation[] = [];
   for (let node = first; node.children.length; node = node.children[0]) {
-    const [main, ...variations] = node.children;
-    // Sub-variations end the row, so the line continues in a new one below them.
-    if (interrupted) {
-      row = { type: 'variation', depth, moves: [] };
-      rows.push(row);
-    }
-    row.moves.push(variationMove(main, interrupted));
-    interrupted = variations.length > 0;
-    for (const variation of variations) addVariation(rows, variation, depth + 1);
+    const [main, ...others] = node.children;
+    moves.push(variationMove(main, false));
+    variations.push(...others.map(variation));
   }
+  return { moves, variations };
 }
 
-/** The main line as a table of turns, with each variation below the move it replaces. */
-function historyRows(root: MoveNode): HistoryRow[] {
-  const rows: HistoryRow[] = [];
+/** The main line as a table of turns, each with the variations of its two moves. */
+function historyRows(root: MoveNode): TurnRow[] {
+  const rows: TurnRow[] = [];
   let turn: TurnRow | null = null;
   for (let parent = root; parent.children.length; parent = parent.children[0]) {
-    const [main, ...variations] = parent.children;
+    const [main, ...others] = parent.children;
     const white = main.move!.color === 'w';
     if (!turn || white) {
-      turn = { type: 'turn', number: turnNumber(main), white: null, black: null };
+      turn = { number: turnNumber(main), white: null, black: null, variations: [] };
       rows.push(turn);
     }
     turn[white ? 'white' : 'black'] = historyMove(main);
-    if (variations.length) {
-      for (const variation of variations) addVariation(rows, variation, 1);
-      turn = null;
-    }
+    turn.variations.push(...others.map(variation));
   }
   return rows;
 }

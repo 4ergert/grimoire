@@ -38,8 +38,8 @@ and Firebase Realtime Database.
 
 **Create mode (free play and annotation)**
 
-- Move history grouped by move number, with **variations** indented below the
-  move they replace. Click a move to jump to that position, or step through with
+- Move history grouped by move number, with **variations** as a collapsible tree
+  below their turn. Click a move to jump to that position, or step through with
   the move toolbar (start, previous, next, end).
 - Add a **comment to any move**. Comments and variations are written into the
   saved PGN, and both are read from imported PGNs.
@@ -303,7 +303,10 @@ move number with White and Black columns. Click a move to show that position;
 the toolbar below the history steps through the current line.
 
 Going back and playing a different move adds a **variation**; the earlier moves
-stay. The first continuation recorded is the main line. **Delete from this move**
+stay. Variations hang as branches below the turn they replace a move of; the
+counter next to that turn (▾) collapses and opens them. A collapsed turn opens
+again when it gets a new line or the current move is inside it.
+The first continuation recorded is the main line. **Delete from this move**
 removes the current move and everything after it; if that was the main line, the
 next variation takes its place.
 

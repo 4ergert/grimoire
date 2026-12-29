@@ -7,10 +7,10 @@ describe('MoveHistory comments', () => {
   let element: HTMLElement;
 
   const row = (comment = '') => ({
-    type: 'turn',
     number: 1,
     white: { id: 1, san: 'e4', name: '1. e4', comment: '' },
     black: { id: 2, san: 'e5', name: '1... e5', comment },
+    variations: [],
   });
 
   beforeEach(async () => {
@@ -45,6 +45,39 @@ describe('MoveHistory comments', () => {
     expect(element.querySelector('.comment-text')?.textContent?.trim()).toBe('Open game');
   });
 
+  it('collapses the variations of a turn but never hides the current or a new one', async () => {
+    const line = (id: number, san: string) => ({
+      moves: [{ id, san, name: `1. ${san}`, comment: '', label: '1.' }],
+      variations: [],
+    });
+    const show = async (...variations: ReturnType<typeof line>[]) => {
+      fixture.componentRef.setInput('history', [{ ...row(), variations }]);
+      await fixture.whenStable();
+    };
+    const toggle = async () => {
+      element.querySelector<HTMLButtonElement>('.variation-toggle')!.click();
+      await fixture.whenStable();
+    };
+    const tree = () => element.querySelector('.variation-tree');
+    await show(line(3, 'd4'), line(4, 'c4'));
+    const button = element.querySelector('.variation-toggle')!;
+    expect(button.getAttribute('aria-label')).toBe('Variations of move 1 (2)');
+    expect(tree()!.querySelectorAll('li')).toHaveLength(2);
+
+    await toggle();
+    expect(tree()).toBeNull();
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+
+    fixture.componentRef.setInput('currentId', 4);
+    await fixture.whenStable();
+    expect(tree()).not.toBeNull();
+
+    await toggle();
+    expect(tree()).toBeNull();
+    await show(line(3, 'd4'), line(4, 'c4'), line(5, 'Nf3'));
+    expect(tree()!.querySelectorAll('li')).toHaveLength(3);
+  });
+
   it('hides the comment button when comments are not allowed', () => {
     fixture.componentRef.setInput('allowComments', false);
     fixture.detectChanges();
@@ -72,7 +105,7 @@ describe('MoveHistory PGN copy', () => {
     element = fixture.nativeElement;
     fixture.componentRef.setInput('canSave', true);
     fixture.componentRef.setInput('history', [
-      { type: 'turn', number: 1, white: { id: 1, san: 'e4', name: '1. e4', comment: '' }, black: null },
+      { number: 1, white: { id: 1, san: 'e4', name: '1. e4', comment: '' }, black: null, variations: [] },
     ]);
     fixture.componentRef.setInput('pgn', '1. e4 *');
   });

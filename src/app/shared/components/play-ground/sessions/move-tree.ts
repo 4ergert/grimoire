@@ -21,7 +21,8 @@ export interface MoveNode {
 
 /** A game with all its variations. */
 export class MoveTree {
-  private nextId = 1;
+  // Shared by all trees, so that an id never means a move of an earlier game.
+  private static nextId = 1;
   readonly root: MoveNode = { id: 0, move: null, parent: null, children: [], comment: '' };
 
   constructor(
@@ -33,7 +34,7 @@ export class MoveTree {
   add(parent: MoveNode, move: Move): MoveNode {
     const existing = parent.children.find((child) => child.move!.lan === move.lan);
     if (existing) return existing;
-    const node: MoveNode = { id: this.nextId++, move, parent, children: [], comment: '' };
+    const node: MoveNode = { id: MoveTree.nextId++, move, parent, children: [], comment: '' };
     parent.children.push(node);
     return node;
   }

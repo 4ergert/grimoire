@@ -125,23 +125,111 @@
   margin-right: auto;
 }
 
+.variation-toggle {
+  margin-left: 6px;
+  padding: 0 8px;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    background: color-mix(in srgb, var(--accent) 16%, transparent);
+  }
+}
+
+// Sets the main line apart from the branches.
+.turn-row .move-link {
+  font-weight: 600;
+
+  &[aria-pressed='true'] {
+    font-weight: 700;
+  }
+}
+
+// The tree belongs to the turn above it.
+.move-history .has-tree > * {
+  border-bottom: 0;
+}
+
+.move-history .variation-row td {
+  padding-top: 0;
+}
+
+$branch: 2px solid #ffdfbc55;
+
+.variation-tree {
+  margin: 0 0 0 16px;
+  padding: 0;
+  font-size: 0.9em;
+
+  ul {
+    margin: 0;
+    padding: 0 0 0 16px;
+  }
+
+  li {
+    position: relative;
+    padding: 2px 0 2px 16px;
+    list-style: none;
+
+    // Elbow leading from the branch above to the first row of this line.
+    &::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 10px;
+      height: 15px;
+      border-bottom: $branch;
+      border-left: $branch;
+      border-bottom-left-radius: 8px;
+    }
+
+    // Carries the branch on to the next sibling.
+    &:not(:last-child)::after {
+      content: '';
+      position: absolute;
+      top: 6px;
+      bottom: 0;
+      left: 0;
+      border-left: $branch;
+    }
+  }
+}
+
 .variation-line {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  column-gap: 4px;
-  padding-left: 8px;
-  border-left: 2px solid #ffdfbc54;
-  font-size: 0.9em;
-  opacity: 0.85;
+  column-gap: 2px;
+  min-height: 26px;
+
+  .comment-text {
+    margin: 0 4px;
+  }
 
   .comment-input {
     flex-basis: 100%;
   }
 }
 
+.ply {
+  white-space: nowrap;
+}
+
+// The move number starts a new pair.
 .move-label {
-  opacity: 0.7;
+  margin: 0 1px 0 8px;
+  opacity: 0.6;
+}
+
+.ply:first-child .move-label {
+  margin-left: 0;
 }
 
 .save_button {
@@ -177,8 +265,8 @@
   }
 
   &[aria-pressed='true'] {
-    color: #fff;
-    background: #ffdfbc38;
+    color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 20%, transparent);
     font-weight: 700;
   }
 }

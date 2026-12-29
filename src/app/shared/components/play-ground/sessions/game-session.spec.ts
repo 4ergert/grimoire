@@ -1,5 +1,5 @@
 import { Chess } from 'chess.js';
-import { GameSession } from './game-session';
+import { GameSession, HistoryMove, Variation } from './game-session';
 
 describe('GameSession outcome', () => {
   it('has no outcome while the game is running', () => {
@@ -26,10 +26,14 @@ describe('GameSession outcome', () => {
 
 describe('GameSession comments and variations', () => {
   let session: GameSession;
-  const comments = (game: GameSession) =>
-    game.rows().flatMap((row) => (row.type === 'turn' ? [row.white, row.black] : row.moves))
+  const comments = (game: GameSession) => {
+    const lines = (variations: Variation[]): HistoryMove[] =>
+      variations.flatMap((line) => [...line.moves, ...lines(line.variations)]);
+    return game.rows()
+      .flatMap((row) => [row.white, row.black, ...lines(row.variations)])
       .filter((move) => move?.comment)
       .map((move) => [move!.name, move!.comment]);
+  };
   const id = (index: number) => {
     session.navigate(index);
     return session.currentId();
@@ -101,6 +105,19 @@ describe('GameSession comments and variations', () => {
     expect(imported.pgn()).toContain('7... O-O (7... Kd7) *');
   });
 
+  it('keeps full turns in the main line and nests variations below them', () => {
+    session.loadPgn('1. e4 (1. d4 d5 2. c4 (2. Nf3 Nf6)) 1... e5 (1... c5) 2. Nf3 *');
+    const [first, second] = session.rows();
+    const text = (line: Variation): unknown[] => [
+      line.moves.map((move) => `${move.label}${move.san}`).join(' '),
+      ...line.variations.map(text),
+    ];
+
+    expect([first.white?.san, first.black?.san, second.white?.san]).toEqual(['e4', 'e5', 'Nf3']);
+    expect(first.variations.map(text)).toEqual([['1.d4 d5 2.c4', ['2.Nf3 Nf6']], ['1...c5']]);
+    expect(second.variations).toEqual([]);
+  });
+
   it('rejects broken PGN and keeps the current game', () => {
     for (const pgn of ['1. e4 (1. e5) *', '1. e4 (1. d4 *', '1. e4 ) *', '(1. e4) *', '1. e4 {open']) {
       expect(() => session.loadPgn(pgn)).toThrow();
@@ -112,7 +129,7 @@ describe('GameSession comments and variations', () => {
     session.navigate(1);
     session.move('c7', 'c5');
     const turn = session.rows()[0];
-    session.remove(turn.type === 'turn' ? turn.black!.id : 0);
+    session.remove(turn.black!.id);
 
     expect(session.pgn()).toContain('1. e4 c5 *');
     expect(session.timelineMoves()).toEqual(['e4', 'c5']);

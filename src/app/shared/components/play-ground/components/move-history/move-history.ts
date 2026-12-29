@@ -8,16 +8,33 @@ import {
   input,
   output,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
-import { HistoryMove, HistoryRow, TurnRow } from '../../sessions/game-session';
+import { HistoryMove, TurnRow, Variation } from '../../sessions/game-session';
 import { tr } from '../../../../i18n/i18n';
 import { TranslatePipe } from '../../../../i18n/translate-pipe';
 
+/** Number of lines including their sub-variations. */
+function lineCount(variations: Variation[]): number {
+  return variations.reduce((sum, variation) => sum + 1 + lineCount(variation.variations), 0);
+}
+
+function containsMove(variations: Variation[], id: number): boolean {
+  return variations.some(
+    (variation) => variation.moves.some((move) => move.id === id) || containsMove(variation.variations, id),
+  );
+}
+
+/** Identifies a turn across updates of the history. */
+function turnKey(row: TurnRow): number {
+  return (row.white ?? row.black)!.id;
+}
+
 /**
- * Move list of a game: the main line as a table of turns, variations indented below the move
- * they replace.
+ * Move list of a game: the main line as a table of turns, with the variations of a turn as a
+ * collapsible tree below it.
  *
  * Optionally offers move navigation, per-move comments, removing moves, PGN import (when empty),
  * saving and copying the PGN.
@@ -58,59 +75,55 @@ import { TranslatePipe } from '../../../../i18n/translate-pipe';
           </thead>
           <tbody>
             @for (row of history(); track $index) {
-              @if (row.type === 'turn') {
-                <tr class="turn-row">
-                  <th scope="row">{{ row.number }}.</th>
-                  @for (move of [row.white, row.black]; track $index) {
-                    <td>
-                      @if (move) {
-                        <ng-container *ngTemplateOutlet="moveLink; context: { $implicit: move }" />
-                      } @else if ($first) {
-                        &hellip;
-                      }
-                    </td>
-                  }
-                  @if (allowComments()) {
-                    <td class="comment-col">
-                      <ng-container *ngTemplateOutlet="commentButton; context: { $implicit: commentTarget(row) }" />
-                    </td>
-                  }
-                </tr>
+              <tr class="turn-row" [class.has-tree]="isOpen(row)">
+                <th scope="row">{{ row.number }}.</th>
                 @for (move of [row.white, row.black]; track $index) {
-                  @if (move && editingId() === move.id) {
-                    <tr class="comment-row">
-                      <td [attr.colspan]="allowComments() ? 4 : 3">
-                        <ng-container *ngTemplateOutlet="commentEditor; context: { $implicit: move }" />
-                      </td>
-                    </tr>
-                  } @else if (move?.comment) {
-                    <tr class="comment-row">
-                      <td class="comment-text" [attr.colspan]="allowComments() ? 4 : 3">{{ move!.comment }}</td>
-                    </tr>
-                  }
+                  <td>
+                    @if (move) {
+                      <ng-container *ngTemplateOutlet="moveLink; context: { $implicit: move }" />
+                    } @else if ($first) {
+                      &hellip;
+                    }
+                    @if (row.variations.length && move && move === (row.black ?? row.white)) {
+                      <button class="variation-toggle" type="button" [attr.aria-expanded]="isOpen(row)"
+                        [attr.aria-label]="
+                          'Variations of move {number} ({count})'
+                            | t: { number: row.number, count: row.variations.length }
+                        "
+                        (click)="toggleVariations(row)">
+                        <span aria-hidden="true">{{ isOpen(row) ? '&#9662;' : '&#9656;' }}</span>
+                        {{ row.variations.length }}
+                      </button>
+                    }
+                  </td>
                 }
-              } @else {
+                @if (allowComments()) {
+                  <td class="comment-col">
+                    <ng-container *ngTemplateOutlet="commentButton; context: { $implicit: commentTarget(row) }" />
+                  </td>
+                }
+              </tr>
+              @for (move of [row.white, row.black]; track $index) {
+                @if (move && editingId() === move.id) {
+                  <tr class="comment-row">
+                    <td [attr.colspan]="allowComments() ? 4 : 3">
+                      <ng-container *ngTemplateOutlet="commentEditor; context: { $implicit: move }" />
+                    </td>
+                  </tr>
+                } @else if (move?.comment) {
+                  <tr class="comment-row">
+                    <td class="comment-text" [attr.colspan]="allowComments() ? 4 : 3">{{ move!.comment }}</td>
+                  </tr>
+                }
+              }
+              @if (isOpen(row)) {
                 <tr class="variation-row">
                   <td [attr.colspan]="allowComments() ? 4 : 3">
-                    <div class="variation-line" [style.margin-left.em]="row.depth - 1">
-                      @for (move of row.moves; track move.id) {
-                        @if (move.label) {
-                          <span class="move-label">{{ move.label }}</span>
-                        }
-                        <ng-container *ngTemplateOutlet="moveLink; context: { $implicit: move }" />
-                        @if (allowComments() && move.id === currentId()) {
-                          <ng-container *ngTemplateOutlet="commentButton; context: { $implicit: move }" />
-                        }
-                        @if (move.comment && editingId() !== move.id) {
-                          <span class="comment-text">{{ move.comment }}</span>
-                        }
+                    <ul class="variation-tree">
+                      @for (variation of row.variations; track variation.moves[0].id) {
+                        <ng-container *ngTemplateOutlet="branch; context: { $implicit: variation }" />
                       }
-                      @for (move of row.moves; track move.id) {
-                        @if (editingId() === move.id) {
-                          <ng-container *ngTemplateOutlet="commentEditor; context: { $implicit: move }" />
-                        }
-                      }
-                    </div>
+                    </ul>
                   </td>
                 </tr>
               }
@@ -155,6 +168,39 @@ import { TranslatePipe } from '../../../../i18n/translate-pipe';
         </footer>
       }
     </section>
+
+    <ng-template #branch let-variation>
+      <li>
+        <div class="variation-line">
+          @for (move of variation.moves; track move.id) {
+            <span class="ply">
+              @if (move.label) {
+                <span class="move-label">{{ move.label }}</span>
+              }
+              <ng-container *ngTemplateOutlet="moveLink; context: { $implicit: move }" />
+            </span>
+            @if (allowComments() && move.id === currentId()) {
+              <ng-container *ngTemplateOutlet="commentButton; context: { $implicit: move }" />
+            }
+            @if (move.comment && editingId() !== move.id) {
+              <span class="comment-text">{{ move.comment }}</span>
+            }
+          }
+          @for (move of variation.moves; track move.id) {
+            @if (editingId() === move.id) {
+              <ng-container *ngTemplateOutlet="commentEditor; context: { $implicit: move }" />
+            }
+          }
+        </div>
+        @if (variation.variations.length) {
+          <ul>
+            @for (child of variation.variations; track child.moves[0].id) {
+              <ng-container *ngTemplateOutlet="branch; context: { $implicit: child }" />
+            }
+          </ul>
+        }
+      </li>
+    </ng-template>
 
     <ng-template #moveLink let-move>
       @if (showNavigation()) {
@@ -204,7 +250,7 @@ export class MoveHistory {
   });
   private readonly commentInput = viewChild<ElementRef<HTMLInputElement>>('commentInput');
   /** Main line turns and variations of the current game. */
-  readonly history = input.required<HistoryRow[]>();
+  readonly history = input.required<TurnRow[]>();
   /** Id of the move to mark as current; `0` at the start position. */
   readonly currentId = input(0);
   /** PGN text to copy; the copy button is hidden while empty. */
@@ -240,9 +286,32 @@ export class MoveHistory {
   /** Emits the committed comment text for a move; empty text means the comment is to be removed. */
   readonly commentChange = output<{ id: number; text: string }>();
 
+  /** Collapsed turns with the number of lines they had then; new lines open a turn again. */
+  private readonly collapsed = signal<ReadonlyMap<number, number>>(new Map());
+
   constructor() {
     effect(() => this.commentInput()?.nativeElement.focus());
+    // The current move must not stay hidden in a collapsed turn.
+    effect(() => {
+      const id = this.currentId();
+      untracked(() => {
+        const row = this.history().find((turn) => containsMove(turn.variations, id));
+        if (row && !this.isOpen(row)) this.toggleVariations(row);
+      });
+    });
     this.destroyRef.onDestroy(() => clearTimeout(this.copyTimer));
+  }
+
+  /** Whether the turn has variations and they are shown. */
+  isOpen(row: TurnRow): boolean {
+    return !!row.variations.length && this.collapsed().get(turnKey(row)) !== lineCount(row.variations);
+  }
+
+  toggleVariations(row: TurnRow): void {
+    const collapsed = new Map(this.collapsed());
+    if (this.isOpen(row)) collapsed.set(turnKey(row), lineCount(row.variations));
+    else collapsed.delete(turnKey(row));
+    this.collapsed.set(collapsed);
   }
 
   /** The move a row's comment button refers to: the current one if it is in the row, else the last. */
