@@ -2,20 +2,20 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { provideRouter } from '@angular/router';
 
-import { Login } from './login';
+import { RootPage } from './root-page';
 import { Auth } from '../../core/services/auth';
 
-describe('Login', () => {
-  let component: Login;
-  let fixture: ComponentFixture<Login>;
+describe('RootPage', () => {
+  let component: RootPage;
+  let fixture: ComponentFixture<RootPage>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [Login],
+      imports: [RootPage],
       providers: [provideRouter([]), { provide: Auth, useValue: { user: signal(null) } }],
     }).compileComponents();
 
-    fixture = TestBed.createComponent(Login);
+    fixture = TestBed.createComponent(RootPage);
     component = fixture.componentInstance;
     await fixture.whenStable();
   });

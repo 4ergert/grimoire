@@ -93,7 +93,7 @@ describe('PlayGround game over dialog', () => {
     await fixture.whenStable();
 
     expect(fixture.nativeElement.querySelector('app-game-over-dialog')).toBeNull();
-    expect(fixture.nativeElement.querySelector('app-replay-controls')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('app-move-navigation')).not.toBeNull();
     expect(fixture.componentInstance.engineMode()).toBe('analysis');
   });
 

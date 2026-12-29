@@ -19,12 +19,12 @@ import { ChessBoard } from '../chess-board/chess-board';
 import { GameSession } from '../sessions/game-session';
 import { parsePgn, writePgn } from '../sessions/move-tree';
 import { GameControls } from '../game-controls/game-controls';
-import { ReplayControls } from '../replay-controls/replay-controls';
+import { MoveNavigation } from '../move-navigation/move-navigation';
 import { Promotion, PromotionControls } from '../promotion-controls/promotion-controls';
 import { TrainingPanel } from '../training-panel/training-panel';
 import { MoveHistory } from '../move-history/move-history';
 import { EngineSideDialog } from '../engine-side-dialog/engine-side-dialog';
-import { SettingsDialog } from '../settings-dialog/settings-dialog';
+import { BoardColorsDialog } from '../board-colors-dialog/board-colors-dialog';
 import { GameOverDialog } from '../game-over-dialog/game-over-dialog';
 import { OpeningName } from '../opening-name/opening-name';
 import {
@@ -44,13 +44,13 @@ import {
     NgTemplateOutlet,
     ChessBoard,
     GameControls,
-    ReplayControls,
+    MoveNavigation,
     PromotionControls,
     TrainingPanel,
     MoveHistory,
     StockfishPanel,
     EngineSideDialog,
-    SettingsDialog,
+    BoardColorsDialog,
     GameOverDialog,
     OpeningName,
     TranslatePipe,
@@ -72,8 +72,8 @@ export class PlayGround {
   readonly active = input(true);
   /** Whether the user has picked a side for the current engine game. */
   readonly engineSideChosen = signal(false);
-  /** Whether the settings dialog is open. */
-  readonly settingsOpen = signal(false);
+  /** Whether the board color dialog is open. */
+  readonly boardColorsOpen = signal(false);
   /** True while the side-selection dialog must be shown before an engine game starts. */
   readonly choosingEngineSide = computed(
     () => this.computerGame() && this.mode() === 'play' && !this.engineSideChosen(),

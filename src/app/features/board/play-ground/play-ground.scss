@@ -32,7 +32,7 @@ app-opening-name {
   order: -1;
 }
 
-app-replay-controls {
+app-move-navigation {
   order: 1;
 }
 
@@ -96,7 +96,7 @@ app-move-history {
 
   .analysis-row,
   app-opening-name,
-  app-replay-controls,
+  app-move-navigation,
   app-move-history {
     order: 0;
   }

@@ -6,12 +6,12 @@ import { TranslatePipe } from '../../../core/i18n/translate-pipe';
 
 /** Modal dialog for customizing the board square colors; opens itself after the first render. */
 @Component({
-  selector: 'app-settings-dialog',
+  selector: 'app-board-colors-dialog',
   imports: [CustomButton, TranslatePipe],
-  templateUrl: './settings-dialog.html',
-  styleUrl: './settings-dialog.scss',
+  templateUrl: './board-colors-dialog.html',
+  styleUrl: './board-colors-dialog.scss',
 })
-export class SettingsDialog {
+export class BoardColorsDialog {
   readonly themes = inject(BoardThemeService);
   /** Emits when the dialog is closed. */
   readonly close = output<void>();

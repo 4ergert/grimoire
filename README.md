@@ -587,7 +587,7 @@ The source is sorted by purpose: `core/` holds services and translations,
 | --- | --- |
 | [core/services/](./src/app/core/services/) | Firebase authentication, game-library access, board color themes, and the shared state of the signed-in pages |
 | [core/i18n/](./src/app/core/i18n/) | Language service, translate pipe, and German texts |
-| [layout/login/](./src/app/layout/login/) | Root page with the background image |
+| [layout/root-page/](./src/app/layout/root-page/) | Root page with the background image |
 | [layout/app-shell/](./src/app/layout/app-shell/) | Switching between login, guest board, and the signed-in app |
 | [layout/app-layout/](./src/app/layout/app-layout/) | Sidebar, page frame, and the open board |
 | [features/auth/](./src/app/features/auth/) | Sign-in and registration form, account settings and deletion |

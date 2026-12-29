@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { Login } from './layout/login/login';
+import { RootPage } from './layout/root-page/root-page';
 import { Legal } from './features/legal/legal';
 import { appPages } from './app-pages.routes';
 
@@ -29,7 +29,7 @@ export const routes: Routes = [
   },
   {
     path: '',
-    component: Login,
+    component: RootPage,
     children: appPages,
   },
   {

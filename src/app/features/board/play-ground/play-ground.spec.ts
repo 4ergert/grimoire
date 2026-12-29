@@ -65,7 +65,7 @@ describe('PlayGround', () => {
 
   it('should navigate created moves and keep the earlier line when starting a variation', async () => {
     const element: HTMLElement = fixture.nativeElement;
-    const controls = element.querySelector('app-replay-controls')!;
+    const controls = element.querySelector('app-move-navigation')!;
     const buttons = Array.from(controls.querySelectorAll<HTMLButtonElement>('button'));
     expect(buttons.map((button) => button.getAttribute('aria-label') ?? button.textContent?.trim()))
       .toEqual(['Start', 'Previous move', 'Next move', 'End']);

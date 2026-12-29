@@ -3,10 +3,10 @@ import { AppShell } from '../app-shell/app-shell';
 import { TranslatePipe } from '../../core/i18n/translate-pipe';
 
 @Component({
-  selector: 'app-login',
+  selector: 'app-root-page',
   imports: [AppShell, TranslatePipe],
-  templateUrl: './login.html',
-  styleUrl: './login.scss',
+  templateUrl: './root-page.html',
+  styleUrl: './root-page.scss',
 })
-/** Landing page at the root route; shows a background image behind the app shell. */
-export class Login {}
+/** Page at the root route; shows a background image behind the app shell. */
+export class RootPage {}

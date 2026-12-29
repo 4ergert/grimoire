@@ -4,8 +4,8 @@
 <app-engine-side-dialog (choose)="startEngineGame($event.color, $event.strength)" (cancel)="back.emit()" />
 }
 
-@if (active() && settingsOpen()) {
-<app-settings-dialog (close)="settingsOpen.set(false)" />
+@if (active() && boardColorsOpen()) {
+<app-board-colors-dialog (close)="boardColorsOpen.set(false)" />
 }
 
 @if (active() && showResult()) {
@@ -19,7 +19,7 @@
     [pending]="pending()"
     [flipped]="flipped()" [analysis]="engineAnalysis()" (back)="back.emit()" (restart)="restart()"
     (logout)="logout.emit()" (flip)="flipped.set(!flipped())" (analyse)="setEngineMode('analysis')"
-    (settings)="settingsOpen.set(true)">
+    (boardColors)="boardColorsOpen.set(true)">
     <div class="game-status-row">
       <p class="game-status" role="status" aria-live="polite">
         @if (trainingFolder()) {
@@ -72,7 +72,7 @@
     (commentChange)="game.setComment($event.id, $event.text)" (importPgn)="importPgn($event)"
     (navigate)="game.select($event)" (remove)="removeMove($event)" />
   @if (canNavigate()) {
-  <app-replay-controls [index]="game.cursor()" [moves]="game.timelineMoves()" (navigate)="game.navigate($event)" />
+  <app-move-navigation [index]="game.cursor()" [moves]="game.timelineMoves()" (navigate)="game.navigate($event)" />
   }
   </div>
   </div>

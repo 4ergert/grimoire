@@ -1,10 +1,10 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 import { BoardThemeService } from '../../../core/services/board-theme';
-import { SettingsDialog } from './settings-dialog';
+import { BoardColorsDialog } from './board-colors-dialog';
 
-describe('SettingsDialog', () => {
-  let fixture: ComponentFixture<SettingsDialog>;
+describe('BoardColorsDialog', () => {
+  let fixture: ComponentFixture<BoardColorsDialog>;
   let element: HTMLElement;
   let themes: BoardThemeService;
 
@@ -18,9 +18,9 @@ describe('SettingsDialog', () => {
         this.open = true;
       }),
     });
-    await TestBed.configureTestingModule({ imports: [SettingsDialog] }).compileComponents();
+    await TestBed.configureTestingModule({ imports: [BoardColorsDialog] }).compileComponents();
     themes = TestBed.inject(BoardThemeService);
-    fixture = TestBed.createComponent(SettingsDialog);
+    fixture = TestBed.createComponent(BoardColorsDialog);
     element = fixture.nativeElement;
     fixture.detectChanges();
   });

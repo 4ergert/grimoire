@@ -37,8 +37,8 @@ export class GameControls {
   readonly flip = output<void>();
   /** Emits when the user toggles analysis mode. */
   readonly analyse = output<void>();
-  /** Emits when the user opens the settings dialog. */
-  readonly settings = output<void>();
+  /** Emits when the user opens the board color dialog. */
+  readonly boardColors = output<void>();
 
   /** Closes the menu when a click lands outside of it. */
   @HostListener('document:click', ['$event'])
