@@ -93,9 +93,9 @@ single spec file:
 npx ng test --watch=false --include src/app/features/board/play-ground/play-ground.spec.ts
 ```
 
-Firebase is not mocked at module level: `Auth` and `GameLibrary` receive their
-Firebase functions through the `FIREBASE_API` and `DATABASE_API` injection
-tokens, which specs replace with test doubles. No end-to-end test runner is
+Firebase is not mocked at module level: the Firebase adapters receive their
+Firebase functions through the `FIREBASE_API` injection token, which specs
+replace with test doubles. No end-to-end test runner is
 configured, and the unit tests do not verify deployed database permissions or
 live connectivity.
 
@@ -115,7 +115,7 @@ Existing accounts with longer email addresses or passwords cannot sign in
 through this form.
 
 The Firebase web configuration is in
-[auth.ts](./src/app/core/services/auth.ts). When using your own Firebase
+[firebase.ts](./src/app/core/firebase.ts). When using your own Firebase
 project, replace it with that project's web app configuration.
 
 1. In Firebase Console, enable **Authentication > Sign-in method >

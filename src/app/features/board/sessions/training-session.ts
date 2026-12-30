@@ -1,6 +1,6 @@
 import { computed, signal } from '@angular/core';
 import { Chess, Color, Move, Square } from 'chess.js';
-import { SavedGame } from '../../../core/services/game-library';
+import { SavedGame } from '../../../core/library/game-folder';
 import { tr } from '../../../core/i18n/i18n';
 import { parsePgn } from './move-tree';
 

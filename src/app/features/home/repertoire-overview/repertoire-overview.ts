@@ -1,5 +1,6 @@
 import { Component, OnInit, PendingTasks, inject, input, output, signal } from '@angular/core';
-import { GameFolder, GameLibrary as Library } from '../../../core/services/game-library';
+import { GameFolder } from '../../../core/library/game-folder';
+import { GameLibrary as Library } from '../../../core/library/game-library';
 import { TranslatePipe } from '../../../core/i18n/translate-pipe';
 import { tr } from '../../../core/i18n/i18n';
 

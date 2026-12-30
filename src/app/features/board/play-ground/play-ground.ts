@@ -13,7 +13,7 @@ import {
 import { Chess, Color, Square } from 'chess.js';
 import { I18n, tr } from '../../../core/i18n/i18n';
 import { TranslatePipe } from '../../../core/i18n/translate-pipe';
-import { GameFolder } from '../../../core/services/game-library';
+import { GameFolder } from '../../../core/library/game-folder';
 import { TrainingSession } from '../sessions/training-session';
 import { ChessBoard } from '../chess-board/chess-board';
 import { GameSession } from '../sessions/game-session';

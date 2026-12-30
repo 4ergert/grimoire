@@ -2,7 +2,8 @@ import { Injectable, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { FirebaseError } from 'firebase/app';
 import { Auth } from './auth';
-import { GameFolder, GameLibrary, OpenedGame } from './game-library';
+import { OpenedGame, GameFolder } from '../library/game-folder';
+import { GameLibrary } from '../library/game-library';
 import { tr } from '../i18n/i18n';
 
 /** What the board was opened for. */

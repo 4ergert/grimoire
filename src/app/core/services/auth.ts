@@ -1,31 +1,7 @@
-import { DestroyRef, Injectable, InjectionToken, inject, signal } from '@angular/core';
-import { initializeApp } from 'firebase/app';
-import {
-  User,
-  EmailAuthProvider,
-  createUserWithEmailAndPassword,
-  deleteUser,
-  getAuth,
-  onAuthStateChanged,
-  reauthenticateWithCredential,
-  reload,
-  sendEmailVerification,
-  signInWithEmailAndPassword,
-  signOut,
-  updateProfile,
-} from 'firebase/auth';
-import { get, getDatabase, onValue, ref, update } from 'firebase/database';
+import { DestroyRef, Injectable, inject, signal } from '@angular/core';
+import type { User } from 'firebase/auth';
+import { Firebase } from '../firebase';
 import { tr } from '../i18n/i18n';
-
-const firebaseConfig = {
-  apiKey: 'AIzaSyDJTN1L2sANKl2yMkLLbrf6OixiFzZncHM',
-  authDomain: 'grimoire-base.firebaseapp.com',
-  databaseURL: 'https://grimoire-base-default-rtdb.europe-west1.firebasedatabase.app',
-  projectId: 'grimoire-base',
-  storageBucket: 'grimoire-base.firebasestorage.app',
-  messagingSenderId: '293037921304',
-  appId: '1:293037921304:web:1c799f2fb6433350fe5f6d',
-};
 
 const MIN_USERNAME_LENGTH = 4;
 const MAX_USERNAME_LENGTH = 42;
@@ -38,39 +14,13 @@ export class UsernameTakenError extends Error {
   }
 }
 
-// Injected so tests can replace Firebase without mocking its modules.
-/** Injection token for the Firebase app, auth and database functions used by {@link Auth}. */
-export const FIREBASE_API = new InjectionToken('Firebase API', {
-  providedIn: 'root',
-  factory: () => ({
-    initializeApp,
-    getAuth,
-    getDatabase,
-    onAuthStateChanged,
-    createUserWithEmailAndPassword,
-    signInWithEmailAndPassword,
-    signOut,
-    updateProfile,
-    deleteUser,
-    sendEmailVerification,
-    reload,
-    reauthenticateWithCredential,
-    EmailAuthProvider,
-    update,
-    ref,
-    get,
-    onValue,
-  }),
-});
-
 /** Wraps Firebase email/password authentication and the user's profile (username) in the Realtime Database. */
 @Injectable({ providedIn: 'root' })
 export class Auth {
-  private readonly api = inject(FIREBASE_API);
-  private readonly app = this.api.initializeApp(firebaseConfig);
-  private readonly auth = this.api.getAuth(this.app);
-  /** The Realtime Database instance of the Firebase app. */
-  readonly database = this.api.getDatabase(this.app);
+  private readonly firebase = inject(Firebase);
+  private readonly api = this.firebase.api;
+  private readonly auth = this.firebase.auth;
+  private readonly database = this.firebase.database;
   private readonly currentUser = signal<User | null>(null, { equal: () => false });
   /** The signed-in user, or `null`; notifies on every set, even for the same object. */
   readonly user = this.currentUser.asReadonly();

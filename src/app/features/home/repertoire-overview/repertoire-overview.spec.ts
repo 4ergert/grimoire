@@ -2,7 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 
 import { RepertoireOverview } from './repertoire-overview';
-import { GameFolder, GameLibrary } from '../../../core/services/game-library';
+import { GameFolder } from '../../../core/library/game-folder';
+import { GameLibrary } from '../../../core/library/game-library';
 
 describe('RepertoireOverview', () => {
   async function render(list: () => Promise<GameFolder[]>) {

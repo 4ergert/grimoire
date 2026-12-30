@@ -2,8 +2,11 @@ import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 import { signal } from '@angular/core';
 import { Chess } from 'chess.js';
-import { Auth } from './auth';
-import { DATABASE_API, GameLibrary } from './game-library';
+import { Auth } from '../services/auth';
+import { FIREBASE_API } from '../firebase';
+import { FirebaseLibrary } from './firebase-library';
+import { GameLibrary } from './game-library';
+import { LibraryBackend } from './library-backend';
 
 const database = {
   get: vi.fn(),
@@ -13,7 +16,7 @@ const database = {
   push: vi.fn((path: string) => `${path}/new-id`),
 };
 
-describe('GameLibrary', () => {
+describe('GameLibrary with Firebase', () => {
   const user = signal<{ uid: string } | null>({ uid: 'user-a' });
   let library: GameLibrary;
 
@@ -25,8 +28,12 @@ describe('GameLibrary', () => {
     database.get.mockResolvedValue({ exists: () => true });
     TestBed.configureTestingModule({
       providers: [
-        { provide: Auth, useValue: { user, database: {} } },
-        { provide: DATABASE_API, useValue: database },
+        { provide: Auth, useValue: { user } },
+        { provide: LibraryBackend, useClass: FirebaseLibrary },
+        {
+          provide: FIREBASE_API,
+          useValue: { ...database, initializeApp: () => ({}), getAuth: () => ({}), getDatabase: () => ({}) },
+        },
       ],
     });
     library = TestBed.inject(GameLibrary);

@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
-import { Auth, FIREBASE_API, UsernameTakenError } from './auth';
+import { FIREBASE_API } from '../firebase';
+import { Auth, UsernameTakenError } from './auth';
 
 const firebase = {
   initializeApp: vi.fn(() => ({})),

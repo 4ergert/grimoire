@@ -4,6 +4,7 @@ import { provideRouter } from '@angular/router';
 
 import { RootPage } from './root-page';
 import { Auth } from '../../core/services/auth';
+import { LibraryBackend } from '../../core/library/library-backend';
 
 describe('RootPage', () => {
   let component: RootPage;
@@ -12,7 +13,11 @@ describe('RootPage', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [RootPage],
-      providers: [provideRouter([]), { provide: Auth, useValue: { user: signal(null) } }],
+      providers: [
+        provideRouter([]),
+        { provide: Auth, useValue: { user: signal(null) } },
+        { provide: LibraryBackend, useValue: {} },
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(RootPage);

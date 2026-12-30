@@ -2,11 +2,13 @@ import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/
 import { provideRouter } from '@angular/router';
 
 import { routes } from './app.routes';
+import { backendProviders } from './core/backend.providers';
 
-/** Application-wide providers: global browser error listeners and the router with {@link routes}. */
+/** Application-wide providers: global browser error listeners, the router with {@link routes}, and the backend. */
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
-    provideRouter(routes)
+    provideRouter(routes),
+    ...backendProviders,
   ]
 };

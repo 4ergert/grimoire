@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 import { GameLibrary } from './game-library';
-import { GameLibrary as Library } from '../../../core/services/game-library';
+import { GameLibrary as Library } from '../../../core/library/game-library';
 import { I18n } from '../../../core/i18n/i18n';
 
 describe('GameLibrary component', () => {
