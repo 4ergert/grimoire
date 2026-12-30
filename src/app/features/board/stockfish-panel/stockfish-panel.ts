@@ -20,7 +20,7 @@ import { EngineResult, StockfishEngine } from './stockfish-engine';
 /** Second, per-component engine instance that always analyses at full strength while the opponent engine may be weakened. */
 const ANALYSIS_ENGINE = new InjectionToken<StockfishEngine>('Stockfish full-strength analysis');
 /** Search depth per opponent strength level; index is `strength - 1` (levels 1-10). */
-const OPPONENT_DEPTHS = [5, 6, 7, 9, 10, 12, 14, 16, 20, 26] as const;
+const OPPONENT_DEPTHS = [3, 5, 8, 10, 12, 15, 18, 20, 25, 27] as const;
 /** Analysis lines shown at once, and the number of lines that can be paged through. */
 const LINES_PER_PAGE = 3;
 const MAX_LINES = 9;
@@ -52,7 +52,7 @@ export class StockfishPanel {
   /** Template with the analysis output, rendered by the parent elsewhere via `ngTemplateOutlet`. */
   readonly analysisView = viewChild<TemplateRef<unknown>>('analysisView');
   private readonly i18n = inject(I18n);
-  /** The playing engine; at the opponent's turn it runs weakened (lower skill, limited depth) according to `strength`. */
+  /** The playing engine; at the opponent's turn it plays weakened (limited depth, random pick) according to `strength`. */
   readonly engine = inject(StockfishEngine);
   private readonly analysisEngine = inject(ANALYSIS_ENGINE);
   /** FEN of the displayed position; engine results are only shown when they belong to it. */
@@ -63,7 +63,7 @@ export class StockfishPanel {
   /** In opponent mode, additionally run the full-strength analysis engine (also on the player's turn). */
   readonly analysis = input(false);
   readonly playerColor = input<Color>('w');
-  /** Opponent strength, 1 (weakest) to 10; maps to Skill Level, search depth and candidate count. */
+  /** Opponent strength, 1 (weakest) to 10; maps to search depth and candidate count. */
   readonly strength = input(5);
   /** When false the engine does not play as opponent, so no search runs in opponent mode and no move is emitted. */
   readonly allowOpponent = input(true);
@@ -194,25 +194,18 @@ export class StockfishPanel {
         new Chess(fen).isGameOver() ||
         (mode === 'opponent' &&
           (!allowOpponent || (new Chess(fen).turn() === player && !analysis)));
-      const candidateCount =
-        opponentTurn && strength >= 1 && strength <= 5 ? Math.max(2, 6 - strength) : 1;
       const opponentDepth =
         opponentTurn && Number.isInteger(strength) && strength >= 1 && strength <= OPPONENT_DEPTHS.length
           ? OPPONENT_DEPTHS[strength - 1]
           : undefined;
+      // The opponent picks at random from its best moves: 10 of them at level 1, only the best at level 10.
+      const candidateCount = opponentDepth === undefined ? 1 : 11 - strength;
       // Only read for an analysis, so that paging never restarts the opponent's search.
       const lineCount = opponentTurn ? candidateCount : this.lineCount();
       untracked(() => {
         if (stopped) this.engine.stop();
         else
-          this.engine.search(
-            fen,
-            position,
-            opponentTurn ? Math.round(((strength - 1) * 20) / 9) : 20,
-            lineCount,
-            opponentTurn,
-            opponentDepth,
-          );
+          this.engine.search(fen, position, 20, lineCount, opponentTurn, opponentDepth);
       });
     });
     effect(() => {

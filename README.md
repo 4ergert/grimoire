@@ -448,20 +448,24 @@ including analysis on your own turn. The board is locked during engine turns.
 
 ### Strength levels
 
-The strength selector offers levels 1–10 (default 1). They are not calibrated
-Elo ratings. Each level fixes the Skill Level and the search depth:
+The strength selector offers levels 1–10 (default 1), each with a name and a
+short description of how it plays. They are not calibrated Elo ratings. Each
+level fixes the search depth and the number of best moves the engine picks from
+at random:
 
 | Level | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Search depth | 5 | 6 | 7 | 9 | 10 | 12 | 14 | 16 | 20 | 26 |
+| Search depth | 3 | 5 | 8 | 10 | 12 | 15 | 18 | 20 | 25 | 27 |
+| Best moves to pick from | 10 | 9 | 8 | 7 | 6 | 5 | 4 | 3 | 2 | 1 |
 
-The Skill Level is `round((level - 1) * 20 / 9)`. Levels 1–5 additionally
-search `max(2, 6 - level)` candidate lines and pick one at random. Restarting
-keeps the selected strength. Analysis always uses Skill Level 20 and a search
-time of 11 seconds; a separate local worker keeps it independent of the
-opponent's strength. A search that does not finish within 22 seconds is
-reported as an error. Analysis never plays moves automatically and is
-unavailable during folder training.
+A move takes at most 15 seconds. If the depth is not reached by then, the engine
+plays the best move found so far without picking at random, so slower devices
+face a stronger opponent at the high levels. The Skill Level is always 20.
+Restarting keeps the selected strength. Analysis uses a search time of 11
+seconds; a separate local worker keeps it independent of the opponent's
+strength. A search that does not finish within 22 seconds is reported as an
+error. Analysis never plays moves automatically and is unavailable during folder
+training.
 
 Loading and search errors are displayed with a retry option, above the board
 when the analysis is hidden.

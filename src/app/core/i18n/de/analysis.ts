@@ -37,8 +37,8 @@ export const DE_ANALYSIS: Record<string, string> = {
   // Stockfish
   'Stockfish Skill Level must be an integer between 0 and 20.':
     'Das Stockfish-Skill-Level muss eine ganze Zahl zwischen 0 und 20 sein.',
-  'Stockfish candidate count must be an integer between 1 and 9.':
-    'Die Anzahl der Stockfish-Kandidatenzüge muss eine ganze Zahl zwischen 1 und 9 sein.',
+  'Stockfish candidate count must be an integer between 1 and 10.':
+    'Die Anzahl der Stockfish-Kandidatenzüge muss eine ganze Zahl zwischen 1 und 10 sein.',
   'Stockfish search depth must be a positive integer.':
     'Die Suchtiefe von Stockfish muss eine positive ganze Zahl sein.',
   'Stockfish could not be loaded. Check that the engine assets are available.':

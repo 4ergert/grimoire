@@ -118,6 +118,35 @@ describe('StockfishEngine', () => {
     expect(engine.result()?.bestMove).toBe('d2d4');
   });
 
+  it.each([
+    ['picks at random once every candidate reached the depth', [5, 5, 5], 'd2d4'],
+    ['takes the best move if only some candidates reached the depth', [5, 5, 4], 'e2e4'],
+    ['takes the best move if no candidate reached the depth', [4, 4, 4], 'e2e4'],
+  ])('with a depth limit, %s', (_, [first, second, third], expected) => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.4);
+    engine.search(start, `fen ${start}`, 20, 3, true, 5);
+    const worker = EngineWorker.instances[0];
+    worker.boot();
+    expect(worker.postMessage).toHaveBeenLastCalledWith('go depth 5 movetime 15000');
+    worker.receive(`info depth ${first} multipv 1 score cp 20 pv e2e4`);
+    worker.receive(`info depth ${second} multipv 2 score cp 10 pv d2d4`);
+    worker.receive(`info depth ${third} multipv 3 score cp 5 pv g1f3`);
+    worker.receive('bestmove e2e4');
+    expect(engine.result()?.bestMove).toBe(expected);
+  });
+
+  it('accepts ten candidates and picks from all legal moves if there are fewer', () => {
+    const corner = '7k/8/8/8/8/8/8/K7 w - - 0 1';
+    vi.spyOn(Math, 'random').mockReturnValue(0.4);
+    engine.search(corner, `fen ${corner}`, 20, 10, true, 3);
+    const worker = EngineWorker.instances[0];
+    worker.boot();
+    ['a1a2', 'a1b1', 'a1b2'].forEach((move, index) =>
+      worker.receive(`info depth 3 multipv ${index + 1} score cp 0 pv ${move}`));
+    worker.receive('bestmove a1a2');
+    expect(engine.result()?.bestMove).toBe('a1b1');
+  });
+
   it('keeps three ranked analysis lines without randomizing the returned move', () => {
     const random = vi.spyOn(Math, 'random');
     engine.search(afterE4.fen(), `fen ${afterE4.fen()}`, 20, 3, false);
@@ -262,6 +291,9 @@ describe('Stockfish playground integration', () => {
     expect(strength.value).toBe('1');
     strength.value = '3';
     strength.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    expect(strength.selectedOptions[0].textContent?.trim()).toBe('3 – Apprentice');
+    expect(dialog.textContent).toContain('Makes frequent mistakes');
     buttons[color === 'w' ? 0 : 1].click();
     await fixture.whenStable();
     expect(element.querySelector('dialog')).toBeNull();
@@ -274,16 +306,16 @@ describe('Stockfish playground integration', () => {
   });
 
   it.each([
-    [1, 5],
-    [2, 6],
-    [3, 7],
-    [4, 9],
-    [5, 10],
-    [6, 12],
-    [7, 14],
-    [8, 16],
-    [9, 20],
-    [10, 26],
+    [1, 3],
+    [2, 5],
+    [3, 8],
+    [4, 10],
+    [5, 12],
+    [6, 15],
+    [7, 18],
+    [8, 20],
+    [9, 25],
+    [10, 27],
   ])(
     'applies strength %s to opponent searches and preserves it on restart',
     async (level, depth) => {
@@ -291,17 +323,13 @@ describe('Stockfish playground integration', () => {
       await fixture.whenStable();
       const worker = EngineWorker.instances[0];
       worker.boot();
-      expect(worker.postMessage).toHaveBeenCalledWith(
-        `setoption name Skill Level value ${Math.round(((level - 1) * 20) / 9)}`,
-      );
-      expect(worker.postMessage).toHaveBeenCalledWith(
-        `setoption name MultiPV value ${level <= 5 ? Math.max(2, 6 - level) : 1}`,
-      );
+      expect(worker.postMessage).toHaveBeenCalledWith('setoption name Skill Level value 20');
+      expect(worker.postMessage).toHaveBeenCalledWith(`setoption name MultiPV value ${11 - level}`);
       expect(worker.postMessage).toHaveBeenCalledWith(
         'setoption name UCI_LimitStrength value false',
       );
       expect(worker.postMessage).toHaveBeenLastCalledWith(
-        `go depth ${depth}`,
+        `go depth ${depth} movetime 15000`,
       );
       worker.receive('bestmove e2e4');
       await fixture.whenStable();
@@ -310,12 +338,12 @@ describe('Stockfish playground integration', () => {
       expect(playground.engineStrength()).toBe(level);
       worker.receive('bestmove e2e4');
       expect(worker.postMessage).toHaveBeenLastCalledWith(
-        `go depth ${depth}`,
+        `go depth ${depth} movetime 15000`,
       );
     },
   );
 
-  it('limits only the level-one opponent to depth five, not its analysis', async () => {
+  it('limits only the level-one opponent to depth three, not its analysis', async () => {
     playground.startEngineGame('b', 1);
     playground.setEngineMode('analysis');
     await fixture.whenStable();
@@ -323,9 +351,8 @@ describe('Stockfish playground integration', () => {
     opponent.boot();
     analysis.boot();
 
-    expect(opponent.postMessage).toHaveBeenLastCalledWith('go depth 5');
+    expect(opponent.postMessage).toHaveBeenLastCalledWith('go depth 3 movetime 15000');
     expect(analysis.postMessage).toHaveBeenLastCalledWith('go movetime 11111');
-    expect(analysis.postMessage).not.toHaveBeenCalledWith('go depth 5');
   });
 
   it('inserts analysis lines as variations without leaving the position', async () => {
@@ -391,10 +418,10 @@ describe('Stockfish playground integration', () => {
     const [opponent, analysis] = EngineWorker.instances;
     opponent.boot();
     analysis.boot();
-    expect(opponent.postMessage).toHaveBeenCalledWith('setoption name Skill Level value 0');
+    expect(opponent.postMessage).toHaveBeenCalledWith('setoption name Skill Level value 20');
     expect(analysis.postMessage).toHaveBeenCalledWith('setoption name Skill Level value 20');
     expect(analysis.postMessage).toHaveBeenCalledWith('setoption name MultiPV value 3');
-    expect(opponent.postMessage).toHaveBeenCalledWith('setoption name MultiPV value 5');
+    expect(opponent.postMessage).toHaveBeenCalledWith('setoption name MultiPV value 10');
     analysis.receive('info depth 12 multipv 1 score cp 28 pv d2d4 d7d5');
     analysis.receive('info depth 12 multipv 2 score cp 20 pv e2e4 e7e5');
     analysis.receive('info depth 12 multipv 3 score cp 10 pv g1f3 g8f6');
@@ -408,7 +435,7 @@ describe('Stockfish playground integration', () => {
     opponent.receive('bestmove e2e4');
     await fixture.whenStable();
     expect(playground.moveHistory()[0].white).toBe('e4');
-    expect(opponent.postMessage).toHaveBeenCalledWith('go depth 5');
+    expect(opponent.postMessage).toHaveBeenCalledWith('go depth 3 movetime 15000');
   });
 
   it.each(['escape', 'back'])('returns to the menu via %s in the side dialog', async (action) => {

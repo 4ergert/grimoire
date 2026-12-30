@@ -16,59 +16,8 @@ export interface EngineGameOptions {
 @Component({
   selector: 'app-engine-side-dialog',
   imports: [CustomButton, EngineStrength, TranslatePipe],
-  template: `
-    <dialog #dialog aria-labelledby="engine-side-title" (cancel)="cancel.emit()">
-      <h2 id="engine-side-title">{{ 'Play against Stockfish' | t }}</h2>
-      <p>{{ 'Choose your side.' | t }}</p>
-      <app-engine-strength [(strength)]="strength" />
-      <div class="side-actions">
-        <button
-          custom-button
-          type="button"
-          autofocus
-          (click)="choose.emit({ color: 'w', strength: strength() })"
-        >
-          {{ 'Play as White' | t }}
-        </button>
-        <button
-          custom-button
-          type="button"
-          (click)="choose.emit({ color: 'b', strength: strength() })"
-        >
-          {{ 'Play as Black' | t }}
-        </button>
-        <button custom-button type="button" (click)="cancel.emit()">{{ 'Back' | t }}</button>
-      </div>
-    </dialog>
-  `,
-  styles: `
-    dialog {
-      box-sizing: border-box;
-      width: min(420px, calc(100% - 32px));
-      padding: 24px;
-      border: 1px solid var(--text-frame);
-      background: var(--surface);
-      color: var(--text);
-      text-align: center;
-    }
-
-    dialog::backdrop {
-      background: #000000b3;
-    }
-
-    h2 {
-      margin-top: 0;
-    }
-
-    .side-actions {
-      display: grid;
-      gap: 16px;
-    }
-
-    button {
-      cursor: pointer;
-    }
-  `,
+  templateUrl: './engine-side-dialog.html',
+  styleUrl: './engine-side-dialog.scss',
 })
 export class EngineSideDialog {
   /** Emits the chosen side together with the selected strength. */

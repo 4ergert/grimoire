@@ -3,6 +3,9 @@ import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { Chess } from 'chess.js';
 import { tr } from '../../../core/i18n/i18n';
 
+/** Longest time a depth-limited search may take, in milliseconds. */
+const DEPTH_TIME_LIMIT = 15000;
+
 /** A requested search; `fen` is the position being analysed, `position` the UCI `position` argument sent to the engine. */
 interface Search {
   fen: string;
@@ -68,11 +71,12 @@ export class StockfishEngine {
    * Requests a search, superseding any pending one; a running search is stopped first and the
    * engine is initialized on demand. Invalid arguments set `error` instead of throwing, and
    * no search is started while `error` is set until `reset()` is called.
-   * Without `depth` the search is time-limited, otherwise it runs to the given depth.
+   * Without `depth` the search is time-limited, otherwise it runs to the given depth, but at most
+   * {@link DEPTH_TIME_LIMIT}. If that time runs out first, the best move is returned without randomizing.
    * @param fen - Position to analyse; used to validate engine moves and to orient scores.
    * @param position - UCI `position` argument sent to the engine (e.g. `fen <fen> moves ...`).
    * @param skill - Stockfish Skill Level, integer 0-20.
-   * @param candidateCount - Number of lines (MultiPV) to compute, integer 1-9.
+   * @param candidateCount - Number of lines (MultiPV) to compute, integer 1-10.
    * @param randomize - Pick the final move randomly among the candidates of the deepest iteration instead of the best one.
    * @param depth - Optional positive integer search depth.
    */
@@ -83,8 +87,8 @@ export class StockfishEngine {
       return;
     }
     // Validate candidate count
-    if (!Number.isInteger(candidateCount) || candidateCount < 1 || candidateCount > 9) {
-      this.fail(tr('Stockfish candidate count must be an integer between 1 and 9.'));
+    if (!Number.isInteger(candidateCount) || candidateCount < 1 || candidateCount > 10) {
+      this.fail(tr('Stockfish candidate count must be an integer between 1 and 10.'));
       return;
     }
     // Validate search depth
@@ -214,7 +218,9 @@ export class StockfishEngine {
           return;
         }
         if (!this.validateMoves(finished.fen, [bestMove])) return;
-        const selectedMove = finished.randomize ? this.selectCandidate(bestMove) : bestMove;
+        const selectedMove = finished.randomize && this.reachedDepth(finished)
+          ? this.selectCandidate(bestMove)
+          : bestMove;
         if (!this.validateMoves(finished.fen, [selectedMove])) return;
         this.result.update((previous) => ({
           fen: finished.fen,
@@ -241,7 +247,18 @@ export class StockfishEngine {
     if (!this.send(`setoption name MultiPV value ${this.active.candidateCount}`)) return;
     if (!this.send(`position ${this.active.position}`)) return;
     this.watchdog(22222, tr('Stockfish did not finish its search. Please try again.'));
-    this.send(this.active.depth === undefined ? 'go movetime 11111' : `go depth ${this.active.depth}`);
+    this.send(
+      this.active.depth === undefined
+        ? 'go movetime 11111'
+        : `go depth ${this.active.depth} movetime ${DEPTH_TIME_LIMIT}`,
+    );
+  }
+
+  /** Whether all candidates reached the requested depth; `false` if the time limit cut the search short. */
+  private reachedDepth({ fen, candidateCount, depth }: Search): boolean {
+    if (depth === undefined) return true;
+    const wanted = Math.min(candidateCount, new Chess(fen).moves().length);
+    return this.candidateDepth >= depth && this.candidates.size >= wanted;
   }
 
   /** Picks a random move among the candidates of the deepest iteration, or `bestMove` if fewer than two exist. */
