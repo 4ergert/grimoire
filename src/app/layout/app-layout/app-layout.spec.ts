@@ -5,7 +5,7 @@ import { afterEach, vi } from 'vitest';
 
 import { AppLayout } from './app-layout';
 import { appPages } from '../../app-pages.routes';
-import { Auth } from '../../core/services/auth';
+import { Auth } from '../../core/auth/auth';
 import { Workspace } from '../../core/services/workspace';
 import { GameLibrary } from '../../core/library/game-library';
 import { I18n } from '../../core/i18n/i18n';

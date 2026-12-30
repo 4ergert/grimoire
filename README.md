@@ -566,6 +566,21 @@ Auth account intact. Signing out deletes none of these records. Provider logs
 and backup retention require separate verification. Test the flow against
 deployed Firebase rules with a disposable account before launch.
 
+### Backend
+
+Accounts and games are reached through two interfaces, so that the provider can
+be exchanged:
+
+| What the app can do | What a provider has to offer | Firebase |
+| --- | --- | --- |
+| [auth.ts](./src/app/core/auth/auth.ts) | [auth-backend.ts](./src/app/core/auth/auth-backend.ts) | [firebase-auth.ts](./src/app/core/auth/firebase-auth.ts) |
+| [game-library.ts](./src/app/core/library/game-library.ts) | [library-backend.ts](./src/app/core/library/library-backend.ts) | [firebase-library.ts](./src/app/core/library/firebase-library.ts) |
+
+[backend.providers.ts](./src/app/core/backend.providers.ts) chooses the
+implementations. Another provider implements the two interfaces and reports
+known failures as [AppError](./src/app/core/app-error.ts). Only the Firebase
+files may import Firebase.
+
 ## Project map
 
 HTML templates use the Angular parser and formatting rules in `.prettierrc`.
@@ -579,14 +594,16 @@ To add a page: create it in its folder under `src/app/features/`, add its route 
 [app-pages.routes.ts](./src/app/app-pages.routes.ts) and a sidebar entry to
 the app layout.
 
-The source is sorted by purpose: `core/` holds services and translations,
+The source is sorted by purpose: `core/` holds the logic behind the pages,
 `layout/` the frame around the pages, `features/` one folder per area, and
 `shared/` only what several areas use. Recurring colors are CSS variables in
 [styles.scss](./src/styles.scss).
 
 | Location | Responsibility |
 | --- | --- |
-| [core/services/](./src/app/core/services/) | Firebase authentication, game-library access, board color themes, and the shared state of the signed-in pages |
+| [core/auth/](./src/app/core/auth/) | Accounts and the signed-in session |
+| [core/library/](./src/app/core/library/) | Folders and saved games |
+| [core/services/](./src/app/core/services/) | Board color themes and the shared state of the signed-in pages |
 | [core/i18n/](./src/app/core/i18n/) | Language service, translate pipe, and German texts |
 | [layout/root-page/](./src/app/layout/root-page/) | Root page with the background image |
 | [layout/app-shell/](./src/app/layout/app-shell/) | Switching between login, guest board, and the signed-in app |

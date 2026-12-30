@@ -1,5 +1,6 @@
 import { Component, inject, signal, viewChild } from '@angular/core';
-import { Auth, UsernameTakenError } from '../../core/services/auth';
+import { Auth } from '../../core/auth/auth';
+import { UsernameTakenError } from '../../core/auth/session';
 import { Workspace, authErrorMessage } from '../../core/services/workspace';
 import { AppLayout } from '../app-layout/app-layout';
 import { PlayGround } from '../../features/board/play-ground/play-ground';

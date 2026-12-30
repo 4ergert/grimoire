@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { Chess, Color } from 'chess.js';
-import { Auth } from '../services/auth';
+import { Auth } from '../auth/auth';
 import { tr } from '../i18n/i18n';
 import { GameFolder } from './game-folder';
 import { LibraryBackend } from './library-backend';
@@ -103,7 +103,7 @@ export class GameLibrary {
   private userId(): string {
     const user = this.auth.user();
     if (!user) throw new Error(tr('Please sign in to access your saved games.'));
-    return user.uid;
+    return user.id;
   }
 
   private validName(value: string): string {

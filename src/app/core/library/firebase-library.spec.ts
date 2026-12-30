@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 import { signal } from '@angular/core';
 import { Chess } from 'chess.js';
-import { Auth } from '../services/auth';
+import { Auth } from '../auth/auth';
 import { FIREBASE_API } from '../firebase';
 import { FirebaseLibrary } from './firebase-library';
 import { GameLibrary } from './game-library';
@@ -17,12 +17,12 @@ const database = {
 };
 
 describe('GameLibrary with Firebase', () => {
-  const user = signal<{ uid: string } | null>({ uid: 'user-a' });
+  const user = signal<{ id: string } | null>({ id: 'user-a' });
   let library: GameLibrary;
 
   beforeEach(() => {
     vi.clearAllMocks();
-    user.set({ uid: 'user-a' });
+    user.set({ id: 'user-a' });
     database.set.mockResolvedValue(undefined);
     database.remove.mockResolvedValue(undefined);
     database.get.mockResolvedValue({ exists: () => true });
@@ -67,7 +67,7 @@ describe('GameLibrary with Firebase', () => {
   it('should save valid PGN to the selected folder and isolate users', async () => {
     const game = new Chess();
     game.move('e4');
-    user.set({ uid: 'user-b' });
+    user.set({ id: 'user-b' });
     await library.save('folder-1', 'Opening', game.pgn());
     expect(database.set).toHaveBeenCalledWith('gameLibrary/user-b/folders/folder-1/games/new-id', {
       name: 'Opening',
@@ -123,7 +123,7 @@ describe('GameLibrary with Firebase', () => {
     user.set(null);
     await expect(library.deleteFolder('folder-1')).rejects.toThrow('sign in');
     expect(database.remove).not.toHaveBeenCalled();
-    user.set({ uid: 'user-a' });
+    user.set({ id: 'user-a' });
     database.remove.mockRejectedValue(new Error('Permission denied'));
     await expect(library.deleteFolder('folder-1')).rejects.toThrow('Permission denied');
   });

@@ -1,7 +1,7 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { FirebaseError } from 'firebase/app';
-import { Auth } from './auth';
+import { AppError } from '../app-error';
+import { Auth } from '../auth/auth';
 import { OpenedGame, GameFolder } from '../library/game-folder';
 import { GameLibrary } from '../library/game-library';
 import { tr } from '../i18n/i18n';
@@ -20,32 +20,29 @@ export function authErrorMessage(error: unknown): string {
   if (error instanceof AggregateError) {
     return error.message;
   }
-  if (error instanceof FirebaseError) {
+  if (error instanceof AppError) {
     switch (error.code) {
-      case 'auth/invalid-credential':
-      case 'auth/user-not-found':
-      case 'auth/wrong-password':
+      case 'wrong-credentials':
         return tr('The email or password is incorrect.');
-      case 'auth/email-already-in-use':
+      case 'email-taken':
         return tr('An account with this email already exists.');
-      case 'auth/weak-password':
+      case 'weak-password':
         return tr('Please choose a stronger password with at least 8 characters.');
-      case 'auth/password-does-not-meet-requirements':
+      case 'password-rules':
         return tr('The password does not meet the password requirements. Please use at least 8 characters.');
-      case 'auth/invalid-email':
+      case 'invalid-email':
         return tr('Please enter a valid email address.');
-      case 'auth/too-many-requests':
+      case 'too-many-requests':
         return tr('Too many attempts. Please try again later.');
-      case 'auth/network-request-failed':
+      case 'offline':
         return tr('Connection failed. Please check your internet connection.');
-      case 'auth/operation-not-allowed':
+      case 'sign-in-disabled':
         return tr('Email/password sign-in is not enabled in Firebase.');
-      case 'PERMISSION_DENIED':
       case 'permission-denied':
         return tr('The profile could not be saved. Check the Firebase database rules and try registering again.');
     }
   }
-  console.error('Firebase authentication failed', error);
+  console.error('Authentication failed', error);
   return tr('Authentication failed. Please try again.');
 }
 
@@ -163,7 +160,7 @@ export class Workspace {
     } catch (error) {
       console.error('Verification email could not be sent', error);
       this.error.set(
-        error instanceof FirebaseError && error.code === 'auth/too-many-requests'
+        error instanceof AppError && error.code === 'too-many-requests'
           ? tr('Too many requests. Please wait before requesting another verification email.')
           : tr('The verification email could not be sent. Please try again later.'),
       );
@@ -225,8 +222,7 @@ export class Workspace {
       this.error.set(
         error instanceof AggregateError
           ? error.message
-          : error instanceof FirebaseError &&
-              ['auth/invalid-credential', 'auth/wrong-password', 'auth/invalid-login-credentials'].includes(error.code)
+          : error instanceof AppError && error.code === 'wrong-credentials'
             ? tr('The password is incorrect. Your account was not deleted.')
             : tr('Account deletion could not be completed. Please retry or contact support.'),
       );

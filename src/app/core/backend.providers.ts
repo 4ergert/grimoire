@@ -1,6 +1,11 @@
 import { Provider } from '@angular/core';
+import { FirebaseAuth } from './auth/firebase-auth';
+import { AuthBackend } from './auth/auth-backend';
 import { FirebaseLibrary } from './library/firebase-library';
 import { LibraryBackend } from './library/library-backend';
 
-/** Chooses where the data is stored: to switch providers, replace the classes here. */
-export const backendProviders: Provider[] = [{ provide: LibraryBackend, useClass: FirebaseLibrary }];
+/** Chooses where accounts and games are stored: to switch providers, replace the classes here. */
+export const backendProviders: Provider[] = [
+  { provide: AuthBackend, useClass: FirebaseAuth },
+  { provide: LibraryBackend, useClass: FirebaseLibrary },
+];

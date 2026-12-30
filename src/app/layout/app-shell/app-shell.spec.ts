@@ -1,12 +1,13 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { computed, signal } from '@angular/core';
-import { FirebaseError } from 'firebase/app';
 import { afterEach, vi } from 'vitest';
 import { Router, provideRouter } from '@angular/router';
 
 import { AppShell } from './app-shell';
 import { appPages } from '../../app-pages.routes';
-import { Auth, UsernameTakenError } from '../../core/services/auth';
+import { Auth } from '../../core/auth/auth';
+import { UsernameTakenError } from '../../core/auth/session';
+import { AppError } from '../../core/app-error';
 import { Workspace } from '../../core/services/workspace';
 import { GameLibrary } from '../../core/library/game-library';
 import { I18n } from '../../core/i18n/i18n';
@@ -200,7 +201,7 @@ describe('AppShell', () => {
   it('reports verification delivery errors without discarding the account', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     auth.user.set({ displayName: 'Test User', email: 'test@example.com' });
-    auth.sendVerificationEmail.mockRejectedValue(new FirebaseError('auth/too-many-requests', 'Limit'));
+    auth.sendVerificationEmail.mockRejectedValue(new AppError('too-many-requests'));
     await workspace.resendVerificationEmail();
     expect(workspace.error()).toContain('Too many requests');
     expect(workspace.verificationNotice()).toBe('');
@@ -245,7 +246,7 @@ describe('AppShell', () => {
   it('reports an incorrect deletion password and prevents duplicate submissions', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     auth.user.set({ displayName: 'Test User', email: 'test@example.com' });
-    auth.deleteAccount.mockRejectedValue(new FirebaseError('auth/invalid-credential', 'Invalid'));
+    auth.deleteAccount.mockRejectedValue(new AppError('wrong-credentials'));
     workspace.pending.set(true);
     await workspace.deleteAccount('wrong');
     expect(auth.deleteAccount).not.toHaveBeenCalled();
@@ -776,7 +777,7 @@ describe('AppShell', () => {
 
   it('should report invalid credentials and allow another attempt', async () => {
     auth.login.mockRejectedValue(
-      new FirebaseError('auth/invalid-credential', 'Invalid credentials'),
+      new AppError('wrong-credentials'),
     );
     const form = fillForm();
 
@@ -808,7 +809,7 @@ describe('AppShell', () => {
   });
 
   it('should report logout failures', async () => {
-    auth.logout.mockRejectedValue(new FirebaseError('auth/network-request-failed', 'Offline'));
+    auth.logout.mockRejectedValue(new AppError('offline'));
 
     await workspace.logout();
 
@@ -844,7 +845,7 @@ describe('AppShell', () => {
     expect(element.querySelector('app-home')).not.toBeNull();
     expect(element.querySelector('#email')).toBeNull();
 
-    auth.logout.mockRejectedValue(new FirebaseError('auth/network-request-failed', 'Offline'));
+    auth.logout.mockRejectedValue(new AppError('offline'));
     await press('Log Out', 'nav');
 
     expect(element.querySelector('app-home')).not.toBeNull();

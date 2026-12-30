@@ -2,7 +2,7 @@ import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
-import { Auth } from '../../core/services/auth';
+import { Auth } from '../../core/auth/auth';
 import { Workspace } from '../../core/services/workspace';
 import { Home } from '../../features/home/home';
 import { PlayGround } from '../../features/board/play-ground/play-ground';

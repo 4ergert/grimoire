@@ -1,5 +1,5 @@
 import { Component, inject } from '@angular/core';
-import { Auth } from '../../core/services/auth';
+import { Auth } from '../../core/auth/auth';
 import { Workspace } from '../../core/services/workspace';
 import { CustomButton } from '../../shared/button/button';
 import { TranslatePipe } from '../../core/i18n/translate-pipe';

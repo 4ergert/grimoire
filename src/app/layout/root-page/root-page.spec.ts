@@ -3,7 +3,7 @@ import { signal } from '@angular/core';
 import { provideRouter } from '@angular/router';
 
 import { RootPage } from './root-page';
-import { Auth } from '../../core/services/auth';
+import { Auth } from '../../core/auth/auth';
 import { LibraryBackend } from '../../core/library/library-backend';
 
 describe('RootPage', () => {

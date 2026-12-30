@@ -1,7 +1,12 @@
 import { TestBed } from '@angular/core/testing';
+import { FirebaseError } from 'firebase/app';
 import { vi } from 'vitest';
+import { AppError } from '../app-error';
 import { FIREBASE_API } from '../firebase';
-import { Auth, UsernameTakenError } from './auth';
+import { Auth } from './auth';
+import { AuthBackend } from './auth-backend';
+import { FirebaseAuth } from './firebase-auth';
+import { UsernameTakenError } from './session';
 
 const firebase = {
   initializeApp: vi.fn(() => ({})),
@@ -42,7 +47,7 @@ const reloadableUser = (emailVerified: boolean) => ({
   getIdToken: vi.fn().mockResolvedValue('token'),
 });
 
-describe('Auth', () => {
+describe('Auth with Firebase', () => {
   let auth: Auth;
 
   const register = () => auth.register('TestUser', 'test@example.com', 'test-password');
@@ -66,7 +71,10 @@ describe('Auth', () => {
     firebase.sendEmailVerification.mockResolvedValue(undefined);
     firebase.reload.mockReset().mockResolvedValue(undefined);
     TestBed.configureTestingModule({
-      providers: [{ provide: FIREBASE_API, useValue: { ...firebase, EmailAuthProvider: { credential: firebase.credential } } }],
+      providers: [
+        { provide: AuthBackend, useClass: FirebaseAuth },
+        { provide: FIREBASE_API, useValue: { ...firebase, EmailAuthProvider: { credential: firebase.credential } } },
+      ],
     });
     auth = TestBed.inject(Auth);
   });
@@ -86,9 +94,25 @@ describe('Auth', () => {
 
     it('should reflect session restoration and logout notifications', () => {
       changeUser(user);
-      expect(auth.user()).toBe(user);
+      expect(auth.user()?.id).toBe(user.uid);
       changeUser(null);
       expect(auth.user()).toBeNull();
+    });
+
+    it('translates known Firebase errors into app errors', async () => {
+      firebase.signInWithEmailAndPassword.mockRejectedValue(new FirebaseError('auth/invalid-credential', 'Invalid'));
+
+      const error = await auth.login('test@example.com', 'wrong').catch((reason: unknown) => reason);
+      expect(error).toBeInstanceOf(AppError);
+      expect(error).toMatchObject({ code: 'wrong-credentials' });
+    });
+
+    it('reports a username that cannot be read', () => {
+      vi.spyOn(console, 'error').mockImplementationOnce(() => {});
+      changeUser(user);
+      const failUsername = firebase.onValue.mock.calls[0][2];
+      failUsername(new Error('Permission denied'));
+      expect(auth.usernameUnavailable()).toBe(true);
     });
 
     it('uses the database profile name instead of the independently editable Auth display name', () => {
@@ -115,7 +139,7 @@ describe('Auth', () => {
         'users/user-123': { username: 'TestUser' },
         'usernames/testuser': 'user-123',
       });
-      expect(auth.user()).toBe(user);
+      expect(auth.user()?.id).toBe(user.uid);
       expect(firebase.sendEmailVerification).toHaveBeenCalledWith(user, {
         url: 'https://grimoire.julian-hergert.de/',
       });
@@ -148,7 +172,7 @@ describe('Auth', () => {
       firebase.sendEmailVerification.mockRejectedValueOnce(new Error('Mail service unavailable'));
       await expect(register())
         .rejects.toThrow('Your account was created, but the verification email could not be sent');
-      expect(auth.user()).toBe(user);
+      expect(auth.user()?.id).toBe(user.uid);
       expect(firebase.deleteUser).not.toHaveBeenCalled();
       await auth.sendVerificationEmail();
       expect(firebase.sendEmailVerification).toHaveBeenCalledTimes(2);
@@ -314,7 +338,7 @@ describe('Auth', () => {
       await expect(auth.deleteAccount('wrong')).rejects.toThrow('Wrong password');
       expect(firebase.update).not.toHaveBeenCalled();
       expect(firebase.deleteUser).not.toHaveBeenCalled();
-      expect(auth.user()).toBe(user);
+      expect(auth.user()?.id).toBe(user.uid);
     });
 
     it('does not delete the Auth account when database deletion fails', async () => {
@@ -323,7 +347,7 @@ describe('Auth', () => {
 
       await expect(auth.deleteAccount('current-password')).rejects.toThrow('Permission denied');
       expect(firebase.deleteUser).not.toHaveBeenCalled();
-      expect(auth.user()).toBe(user);
+      expect(auth.user()?.id).toBe(user.uid);
     });
 
     it('reports partial deletion and permits retrying', async () => {
@@ -333,7 +357,7 @@ describe('Auth', () => {
       await expect(auth.deleteAccount('current-password')).rejects.toThrow(
         'Your profile and saved games were deleted, but your sign-in account could not be deleted.',
       );
-      expect(auth.user()).toBe(user);
+      expect(auth.user()?.id).toBe(user.uid);
       firebase.get.mockResolvedValue(snapshot(null));
       await auth.deleteAccount('current-password');
       expect(auth.user()).toBeNull();
