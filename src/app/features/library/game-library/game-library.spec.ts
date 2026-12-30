@@ -3,6 +3,7 @@ import { vi } from 'vitest';
 import { GameLibrary } from './game-library';
 import { GameLibrary as Library } from '../../../core/library/game-library';
 import { I18n } from '../../../core/i18n/i18n';
+import { EXAMPLE_FOLDER } from '../../../core/library/example-folder';
 
 describe('GameLibrary component', () => {
   const library = {
@@ -64,6 +65,23 @@ describe('GameLibrary component', () => {
     expect(component.message()).toBe('Game saved.');
     await component.createFolder('Endgames', 'b');
     expect(library.createFolder).toHaveBeenCalledWith('Endgames', 'b');
+  });
+
+  it('offers no way to change the example folder', async () => {
+    library.list.mockResolvedValue([EXAMPLE_FOLDER]);
+    const fixture = TestBed.createComponent(GameLibrary);
+    fixture.componentRef.setInput('pgn', '1. d4 *');
+    await fixture.whenStable();
+    const open = vi.fn();
+    fixture.componentInstance.openGame.subscribe(open);
+    const element: HTMLElement = fixture.nativeElement;
+
+    element.querySelector<HTMLButtonElement>('li button')!.click();
+
+    expect(open).toHaveBeenCalledWith(expect.objectContaining({ readOnly: true }));
+    expect(element.querySelector('.delete-game')).toBeNull();
+    expect(element.querySelector('.folder_actions')).toBeNull();
+    expect(element.querySelectorAll('#save-folder option')).toHaveLength(1);
   });
 
   it('should show the practise color of a folder on its drill tag', async () => {

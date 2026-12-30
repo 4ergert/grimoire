@@ -293,6 +293,20 @@ describe('AppShell', () => {
     expect(auth.logout).not.toHaveBeenCalled();
   });
 
+  it('lets guests practise the example repertoire and return to the board', async () => {
+    const element: HTMLElement = fixture.nativeElement;
+    await press('guest');
+    await press('Practise example');
+
+    expect(element.querySelector('app-training-panel')).not.toBeNull();
+    expect(element.querySelector('dialog')).toBeNull();
+    expect(element.textContent).toContain('Practice your repertoire');
+
+    await press('Main Menu');
+    expect(element.querySelector('app-training-panel')).toBeNull();
+    expect(element.textContent).toContain('Play as White');
+  });
+
   it('disables guest access while authentication is pending', async () => {
     workspace.pending.set(true);
     await fixture.whenStable();

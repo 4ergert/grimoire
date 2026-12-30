@@ -14,10 +14,10 @@ export const DE_ACCOUNT: Record<string, string> = {
   'Home': 'Startseite',
   'Board': 'Brett',
   'Your area': 'Dein Bereich',
-  'Your repertoire trainer': 'Dein Repertoire-Trainer',
+  'Train your repertoire': 'Trainiere dein Repertoire',
   'Every opening starts with a plan.': 'Jede Eröffnung beginnt mit einem Plan.',
-  'Collect your variations and practise them move by move.':
-    'Sammle deine Varianten und trainiere sie Zug für Zug.',
+  'Create your variations and train them move by move.':
+    'Schreibe deine Varianten und trainiere sie Zug für Zug.',
   'Open repertoire': 'Repertoire öffnen',
   'Learn openings. Play with confidence.': 'Eröffnungen lernen. Sicherer spielen.',
   'Settings': 'Einstellungen',

@@ -4,6 +4,7 @@ import { signal } from '@angular/core';
 import { Chess } from 'chess.js';
 import { Auth } from '../auth/auth';
 import { FIREBASE_API } from '../firebase';
+import { EXAMPLE_FOLDER } from './example-folder';
 import { FirebaseLibrary } from './firebase-library';
 import { GameLibrary } from './game-library';
 import { LibraryBackend } from './library-backend';
@@ -163,6 +164,7 @@ describe('GameLibrary with Firebase', () => {
       },
     });
     await expect(library.list()).resolves.toEqual([
+      EXAMPLE_FOLDER,
       {
         id: 'folder-1',
         name: 'Training',

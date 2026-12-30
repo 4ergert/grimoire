@@ -110,6 +110,10 @@ nav {
   margin-top: auto;
 }
 
+.sidebar_language {
+  display: none;
+}
+
 @media (min-width: 801px) {
   :host(.on-board) {
     .sidebar {
@@ -155,10 +159,17 @@ nav {
 @media (max-width: 800px) {
   .sidebar {
     position: static;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
     height: auto;
     padding: 12px;
     border-right: 0;
     border-bottom: $line;
+  }
+
+  .sidebar_language {
+    display: inline-flex;
   }
 
   .brand {

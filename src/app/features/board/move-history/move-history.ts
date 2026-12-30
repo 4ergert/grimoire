@@ -2,6 +2,7 @@ import {
   Component,
   DestroyRef,
   ElementRef,
+  afterRenderEffect,
   computed,
   effect,
   inject,
@@ -232,6 +233,7 @@ function turnKey(row: TurnRow): number {
 })
 export class MoveHistory {
   private readonly destroyRef = inject(DestroyRef);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private copyTimer: ReturnType<typeof setTimeout> | undefined;
   /** Whether the PGN import form is shown (only relevant while there are no moves). */
   readonly importOpen = signal(false);
@@ -299,7 +301,25 @@ export class MoveHistory {
         if (row && !this.isOpen(row)) this.toggleVariations(row);
       });
     });
+    afterRenderEffect(() => {
+      this.currentId();
+      this.showCurrentMove();
+    });
     this.destroyRef.onDestroy(() => clearTimeout(this.copyTimer));
+  }
+
+  /** Scrolls the list, not the page, so that the current move is visible. */
+  private showCurrentMove(): void {
+    const list = this.host.nativeElement.querySelector('.move-history')!;
+    const move = list.querySelector('.move-link[aria-pressed="true"]');
+    if (!move) {
+      list.scrollTop = 0;
+      return;
+    }
+    const visible = list.getBoundingClientRect();
+    const current = move.getBoundingClientRect();
+    if (current.top < visible.top) list.scrollTop -= visible.top - current.top;
+    else if (current.bottom > visible.bottom) list.scrollTop += current.bottom - visible.bottom;
   }
 
   /** Whether the turn has variations and they are shown. */

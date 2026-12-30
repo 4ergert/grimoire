@@ -1,14 +1,19 @@
 <dialog #dialog aria-labelledby="engine-side-title" (cancel)="cancel.emit()">
   <h2 id="engine-side-title">{{ 'Play against Stockfish' | t }}</h2>
-  <p>{{ 'Choose your side.' | t }}</p>
-  <app-engine-strength [(strength)]="strength" />
   <div class="side-actions">
+    <app-engine-strength [(strength)]="strength" />
     <button custom-button type="button" autofocus (click)="choose.emit({ color: 'w', strength: strength() })">
       {{ 'Play as White' | t }}
     </button>
     <button custom-button type="button" (click)="choose.emit({ color: 'b', strength: strength() })">
       {{ 'Play as Black' | t }}
     </button>
+    
+    @if (showExample()) {
+      <button class="example_button" custom-button type="button" (click)="practiseExample.emit()">
+        {{ 'Practise example' | t }}
+      </button>
+    }
     <button custom-button type="button" (click)="cancel.emit()">{{ 'Back' | t }}</button>
   </div>
 </dialog>

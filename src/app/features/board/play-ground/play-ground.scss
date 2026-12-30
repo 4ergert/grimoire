@@ -28,12 +28,13 @@
 }
 
 app-chess-board,
+app-move-navigation,
 app-opening-name {
   order: -1;
 }
 
 app-move-navigation {
-  order: 1;
+  margin-top: 8px;
 }
 
 app-move-history {
@@ -96,7 +97,6 @@ app-move-history {
 
   .analysis-row,
   app-opening-name,
-  app-move-navigation,
   app-move-history {
     order: 0;
   }
@@ -150,7 +150,7 @@ app-move-history {
 .analysis-summary {
   flex: 1;
   min-width: 0;
-  min-height: 104px;
+  min-height: 149px;
   color: var(--text);
   overflow-wrap: anywhere;
   background: color-mix(in srgb, var(--surface) 39%, transparent);

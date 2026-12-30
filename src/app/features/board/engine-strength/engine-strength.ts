@@ -26,7 +26,7 @@ const LEVELS = [
   selector: 'app-engine-strength',
   imports: [TranslatePipe],
   template: `
-    <label for="engine-strength">{{ 'Level (1–10)' | t }}</label>
+    <label class="engine-strength-label" for="engine-strength">{{ 'Level (1–10)' | t }}</label>
     <select
       id="engine-strength"
       aria-describedby="engine-strength-description"
@@ -78,10 +78,13 @@ const LEVELS = [
 
     p {
       /* Room for two lines, so that the dialog does not jump between levels. */
-      min-height: 3em;
-      margin: 0 0 12px;
+      margin: 0;
       font-size: 14px;
       line-height: 1.5;
+    }
+
+    .engine-strength-label {
+      margin-top: 32px;
     }
   `,
 })

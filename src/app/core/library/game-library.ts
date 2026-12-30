@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { Chess, Color } from 'chess.js';
 import { Auth } from '../auth/auth';
 import { tr } from '../i18n/i18n';
+import { EXAMPLE_FOLDER } from './example-folder';
 import { GameFolder } from './game-folder';
 import { LibraryBackend } from './library-backend';
 
@@ -15,12 +16,12 @@ export class GameLibrary {
   private readonly backend = inject(LibraryBackend);
 
   /**
-   * Loads all folders with their games.
+   * Loads all folders with their games, preceded by the built-in example.
    *
    * @throws Error if a stored folder or game has malformed data; nothing partial is returned.
    */
   async list(): Promise<GameFolder[]> {
-    return this.backend.list(this.userId());
+    return [EXAMPLE_FOLDER, ...(await this.backend.list(this.userId()))];
   }
 
   /**

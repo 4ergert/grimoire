@@ -9,11 +9,12 @@
   <section class="repertoire_folders">
     <p>{{ 'Your repertoires:' | t }}</p>
     @for (folder of folders(); track folder.id) {
+    @let folderName = folder.example ? (folder.name | t) : folder.name;
     <details>
       <summary>
         <div class="summary-row">
           <div>
-            {{ folder.name }}
+            {{ folderName }}
           </div>
           <p class="practise_tag" (click)="practise.emit(folder)">
             {{ 'drill' | t }}
@@ -27,9 +28,10 @@
           @for (game of folder.games; track game.id) {
           <li class="saved-game">
             <button custom-button type="button" class="text_button" [disabled]="pending()"
-              (click)="openGame.emit({ folderId: folder.id, gameId: game.id, pgn: game.pgn })">
+              (click)="openGame.emit({ folderId: folder.id, gameId: game.id, pgn: game.pgn, readOnly: folder.example })">
               {{ game.name }}
             </button>
+            @if (!folder.example) {
             <button custom-button type="button" class="delete-game" [disabled]="pending()"
               [attr.aria-label]="'Delete {name}' | t: { name: game.name }" [attr.title]="'Delete game' | t"
               (click)="deleteTarget.set({ folderId: folder.id, gameId: game.id })">
@@ -38,6 +40,7 @@
                 <path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7" />
               </svg>
             </button>
+            }
             @if (deletion?.folderId === folder.id && deletion?.gameId === game.id) {
             <div class="delete-confirmation" role="group"
               [attr.aria-label]="'Confirm deletion of {name}' | t: { name: game.name }">
@@ -58,6 +61,7 @@
           }
         </ul>
 
+        @if (!folder.example) {
         <div class="folder_actions">
           <button custom-button type="button" class="text_button create_game_button" [disabled]="pending()"
             (click)="create.emit()">
@@ -91,6 +95,7 @@
           </button>
           }
         </div>
+        }
       </section>
     </details>
     } @empty {
@@ -121,7 +126,9 @@
         #folderSelect>
         <option value="" disabled>{{ 'Select folder' | t }}</option>
         @for (folder of folders(); track folder.id) {
+        @if (!folder.example) {
         <option [value]="folder.id">{{ folder.name }}</option>
+        }
         }
       </select>
       <button custom-button [disabled]="pending()">{{ 'Save PGN' | t }}</button>

@@ -11,6 +11,8 @@ export const DE_LIBRARY: Record<string, string> = {
   'Practise': 'Üben',
   'Practise {name}': '{name} üben',
   'No repertoires yet.': 'Noch keine Repertoires.',
+  'Example: Stopping the Scholar’s Mate': 'Beispiel: Schäferzug abwehren',
+  'Practise example': 'Beispiel üben',
   'New repertoire': 'Neues Repertoire',
   'drill': 'Üben',
   'White': 'Weiß',

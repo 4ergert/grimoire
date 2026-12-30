@@ -1,12 +1,6 @@
 <section aria-labelledby="repertoires-title">
   <header>
-    <div>
-      <h2 id="repertoires-title">{{ 'Your repertoires' | t }}</h2>
-      <p>{{ 'Choose a repertoire and start practising.' | t }}</p>
-    </div>
-    <button type="button" class="text_link view_all" [disabled]="pending()" (click)="openLibrary.emit()">
-      {{ 'View all' | t }} <span aria-hidden="true">→</span>
-    </button>
+      <h2>{{ 'Choose a repertoire and start practising.' | t }}</h2>
   </header>
 
   @if (loading()) {
@@ -16,19 +10,20 @@
   } @else {
   <ul>
     @for (folder of folders(); track folder.id) {
+    @let folderName = folder.example ? (folder.name | t) : folder.name;
     <li>
       <span class="side" [class.black]="folder.color === 'b'" aria-hidden="true">
         <img [src]="'img/chess-pieces/' + (folder.color === 'w' ? 'white' : 'black') + '-knight.svg'" alt="" />
       </span>
       <div class="info">
-        <h3>{{ folder.name }}</h3>
+        <h3>{{ folderName }}</h3>
         <p>
           {{ (folder.color === 'w' ? 'White' : 'Black') | t }} ·
           {{ (folder.games.length === 1 ? '{count} variation' : '{count} variations') | t: { count: folder.games.length } }}
         </p>
       </div>
       <button type="button" class="text_link practise" [disabled]="pending() || !folder.games.length"
-        [attr.aria-label]="'Practise {name}' | t: { name: folder.name }" (click)="practise.emit(folder)">
+        [attr.aria-label]="'Practise {name}' | t: { name: folderName }" (click)="practise.emit(folder)">
         {{ 'Practise' | t }} <span aria-hidden="true">→</span>
       </button>
     </li>

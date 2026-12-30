@@ -8,7 +8,9 @@
       <app-play-ground
         [computerGame]="true"
         [guest]="true"
-        (back)="leaveGuest()"
+        [trainingFolder]="guestTraining()"
+        (practiseExample)="guestTraining.set(exampleFolder)"
+        (back)="guestBack()"
         (logout)="leaveGuest()"
       />
     </div>

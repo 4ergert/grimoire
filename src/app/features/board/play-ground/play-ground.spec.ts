@@ -45,6 +45,23 @@ describe('PlayGround', () => {
     expect(element.querySelector('.board-column [role="alert"]')).toBeNull();
   });
 
+  it('steps through the moves with the arrow keys, but not from a text field', async () => {
+    component.importPgn('1. e4 e5 2. Nf3 *');
+    await fixture.whenStable();
+    const press = (key: string, target: Element = document.body, altKey = false) => {
+      target.dispatchEvent(new KeyboardEvent('keydown', { key, altKey, bubbles: true, cancelable: true }));
+      return component.game.cursor();
+    };
+    const field = fixture.nativeElement.appendChild(document.createElement('input'));
+
+    expect(press('ArrowLeft')).toBe(2);
+    expect(press('ArrowUp')).toBe(0);
+    expect(press('ArrowRight')).toBe(1);
+    expect(press('ArrowDown')).toBe(3);
+    expect(press('ArrowLeft', field)).toBe(3);
+    expect(press('ArrowLeft', document.body, true)).toBe(3);
+  });
+
   it('should show an error and keep the current game when an invalid PGN is submitted', async () => {
     const element: HTMLElement = fixture.nativeElement;
     Array.from(element.querySelectorAll<HTMLButtonElement>('.move-history button'))

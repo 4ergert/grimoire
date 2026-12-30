@@ -39,8 +39,9 @@ and Firebase Realtime Database.
 **Create mode (free play and annotation)**
 
 - Move history grouped by move number, with **variations** as a collapsible tree
-  below their turn. Click a move to jump to that position, or step through with
-  the move toolbar (start, previous, next, end).
+  below their turn. Click a move to jump to that position, step through with
+  the move toolbar (start, previous, next, end), or use the arrow keys: left and
+  right by one move, up and down to the start and end.
 - Add a **comment to any move**. Comments and variations are written into the
   saved PGN, and both are read from imported PGNs.
 - Paste a PGN into an empty history to load a game.
@@ -57,8 +58,8 @@ and Firebase Realtime Database.
 
 - Email/password registration with email verification, login, restored
   sessions, logout, and account deletion.
-- Guest access without an account, limited to games against Stockfish without
-  saving games or accessing the repertoire.
+- Guest access without an account: games against Stockfish without saving, and
+  training with the built-in example repertoire.
 - Personal folders containing games saved as PGN text in Firebase.
 - Step-by-step replay and randomized folder training for either color.
 - Individual game and folder deletion with confirmation.
@@ -396,7 +397,14 @@ deletion fails, the folder stays listed and an error is displayed.
 
 Choose **White** or **Black** in the folder's color selector when creating it.
 Expand a folder and select **drill** (or select **Practise** on the home page);
-training starts immediately with the folder's color.
+training starts immediately with the folder's color at the bottom of the board.
+
+Every account sees the example repertoire first. Guests start it with
+**Practise example** in the dialog for playing against Stockfish. It
+is part of the app
+([example-folder.ts](./src/app/core/library/example-folder.ts)), not of the
+database, and cannot be changed or deleted; changes to its game can be saved as
+a copy.
 
 - Every variation of every game is one line. Lines are shuffled and each is
   practised once per round.

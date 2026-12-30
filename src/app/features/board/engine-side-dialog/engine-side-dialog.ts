@@ -1,4 +1,4 @@
-import { Component, ElementRef, afterNextRender, output, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, afterNextRender, input, output, signal, viewChild } from '@angular/core';
 import { Color } from 'chess.js';
 import { CustomButton } from '../../../shared/button/button';
 import { EngineStrength } from '../engine-strength/engine-strength';
@@ -26,6 +26,9 @@ export class EngineSideDialog {
   readonly strength = signal(1);
   /** Emits when the user goes back or dismisses the dialog. */
   readonly cancel = output<void>();
+  /** Whether practising the example repertoire is offered. */
+  readonly showExample = input(false);
+  readonly practiseExample = output<void>();
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 
   constructor() {

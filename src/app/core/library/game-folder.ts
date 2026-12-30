@@ -13,6 +13,8 @@ export interface GameFolder {
   name: string;
   color: Color;
   games: SavedGame[];
+  /** Built into the app and read-only; its name is translated. */
+  example?: boolean;
 }
 
 /** A saved game opened on the board, with what is needed to write changes back. */
@@ -20,4 +22,6 @@ export interface OpenedGame {
   folderId: string;
   gameId: string;
   pgn: string;
+  /** Changes cannot be written back to this game. */
+  readOnly?: boolean;
 }

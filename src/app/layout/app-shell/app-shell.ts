@@ -6,6 +6,8 @@ import { AppLayout } from '../app-layout/app-layout';
 import { PlayGround } from '../../features/board/play-ground/play-ground';
 import { Credentials, LoginForm } from '../../features/auth/login-form/login-form';
 import { tr } from '../../core/i18n/i18n';
+import { EXAMPLE_FOLDER } from '../../core/library/example-folder';
+import { GameFolder } from '../../core/library/game-folder';
 
 /** Root view that switches between sign-in, guest mode and the signed-in app. */
 @Component({
@@ -22,6 +24,9 @@ export class AppShell {
   readonly nameTaken = signal('');
   /** Whether the user continues without an account. */
   readonly guest = signal(false);
+  /** The folder a guest practises, or `null` while playing. */
+  readonly guestTraining = signal<GameFolder | null>(null);
+  readonly exampleFolder = EXAMPLE_FOLDER;
 
   /** Removes the errors shown on the login form. */
   clearFormErrors(): void {
@@ -36,6 +41,13 @@ export class AppShell {
 
   leaveGuest(): void {
     this.guest.set(false);
+    this.guestTraining.set(null);
+  }
+
+  /** Leaves the guest's training for the board, or the guest mode if there is no training. */
+  guestBack(): void {
+    if (this.guestTraining()) this.guestTraining.set(null);
+    else this.leaveGuest();
   }
 
   /**

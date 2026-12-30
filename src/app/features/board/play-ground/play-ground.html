@@ -1,7 +1,8 @@
 @let isTraining = mode() === 'training';
 
 @if (active() && choosingEngineSide()) {
-<app-engine-side-dialog (choose)="startEngineGame($event.color, $event.strength)" (cancel)="back.emit()" />
+<app-engine-side-dialog [showExample]="guest()" (practiseExample)="practiseExample.emit()"
+  (choose)="startEngineGame($event.color, $event.strength)" (cancel)="back.emit()" />
 }
 
 @if (active() && boardColorsOpen()) {
@@ -46,6 +47,9 @@
   <div class="play-layout">
   <div class="board-column">
   <ng-container [ngTemplateOutlet]="board" />
+  @if (canNavigate()) {
+  <app-move-navigation [index]="game.cursor()" [moves]="game.timelineMoves()" (navigate)="game.navigate($event)" />
+  }
   <ng-container [ngTemplateOutlet]="boardNotices" />
   </div>
   <div class="side-column">
@@ -71,9 +75,6 @@
     [showNavigation]="canNavigate()" [allowComments]="canNavigate()" (save)="save()" (update)="update()"
     (commentChange)="game.setComment($event.id, $event.text)" (importPgn)="importPgn($event)"
     (navigate)="game.select($event)" (remove)="removeMove($event)" />
-  @if (canNavigate()) {
-  <app-move-navigation [index]="game.cursor()" [moves]="game.timelineMoves()" (navigate)="game.navigate($event)" />
-  }
   </div>
   </div>
   }

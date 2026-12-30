@@ -6,9 +6,9 @@
 
 @if (auth.emailVerified()) {
 <section class="hero" aria-labelledby="hero-title">
-  <p class="kicker">{{ 'Your repertoire trainer' | t }}</p>
-  <h2 id="hero-title">{{ 'Every opening starts with a plan.' | t }}</h2>
-  <p>{{ 'Collect your variations and practise them move by move.' | t }}</p>
+  <p class="kicker">{{ 'Train your repertoire' | t }}</p>
+  <h2 id="hero-title">{{ 'Create your variations and train them move by move.' | t }}</h2>
+  <p>{{ 'Every opening starts with a plan.' | t }}</p>
   <button class="hero_button" type="button" [disabled]="workspace.pending()" (click)="workspace.openLibrary()">
     {{ 'Open repertoire' | t }} <span aria-hidden="true">→</span>
   </button>

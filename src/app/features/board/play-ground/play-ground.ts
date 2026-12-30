@@ -57,6 +57,7 @@ import {
   ],
   templateUrl: './play-ground.html',
   styleUrl: './play-ground.scss',
+  host: { '(document:keydown)': 'navigateByKey($event)' },
 })
 export class PlayGround {
   private readonly i18n = inject(I18n);
@@ -79,7 +80,7 @@ export class PlayGround {
     () => this.computerGame() && this.mode() === 'play' && !this.engineSideChosen(),
   );
   /** A saved game to open for viewing and editing; each new object loads it again. */
-  readonly openedGame = input<{ pgn: string } | null>(null);
+  readonly openedGame = input<{ pgn: string; readOnly?: boolean } | null>(null);
   /** The PGN currently stored for the opened game; empty if it was not saved since opening. */
   readonly storedPgn = input('');
   /** Folder whose games are practised; when set, the component is in training mode. */
@@ -98,6 +99,8 @@ export class PlayGround {
   readonly back = output<void>();
   /** Emits when the user asks to log out. */
   readonly logout = output<void>();
+  /** Emits when a guest wants to practise the example repertoire. */
+  readonly practiseExample = output<void>();
   /** Whether a save request is in flight. */
   readonly pending = input(false);
   /** Translated message if the opened game could not be loaded; empty otherwise. */
@@ -230,19 +233,19 @@ export class PlayGround {
     effect(() => {
       const opened = this.openedGame();
       untracked(() => {
-        if (opened) this.openSavedGame(opened.pgn);
+        if (opened) this.openSavedGame(opened.pgn, opened.readOnly);
         else if (this.editingSaved()) this.restart();
       });
     });
   }
 
   /** Loads a saved game at its start position, ready to add variations. */
-  private openSavedGame(pgn: string): void {
+  private openSavedGame(pgn: string, readOnly = false): void {
     this.restart();
     try {
       this.game.loadPgn(pgn);
       this.game.navigate(0);
-      this.editingSaved.set(true);
+      this.editingSaved.set(!readOnly);
     } catch (error) {
       console.error('Saved PGN could not be loaded', error);
       this.loadError.set(tr('This saved PGN could not be loaded.'));
@@ -336,6 +339,7 @@ export class PlayGround {
       const session = new TrainingSession();
       session.start(folder.games, color);
       this.training.set(session);
+      this.flipped.set(color === 'b');
       this.trainingError.set('');
       this.selected.set(null);
       this.promotion.set(null);
@@ -465,6 +469,25 @@ export class PlayGround {
     this.loadError.set('');
     this.editingSaved.set(false);
     this.game.reset();
+    this.clearSelection();
+  }
+
+  /** Steps through the moves with the arrow keys: left and right by one move, up and down to start and end. */
+  navigateByKey(event: KeyboardEvent): void {
+    if (!this.active() || !this.canNavigate() || this.promotion()) return;
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    // Text fields, selects and dialogs need the arrow keys themselves.
+    if ((event.target as Element).closest?.('input, textarea, select, dialog')) return;
+    const targets: Record<string, number> = {
+      ArrowLeft: this.game.cursor() - 1,
+      ArrowRight: this.game.cursor() + 1,
+      ArrowUp: 0,
+      ArrowDown: this.game.timelineMoves().length,
+    };
+    const index = targets[event.key];
+    if (index === undefined) return;
+    event.preventDefault();
+    this.game.navigate(index);
     this.clearSelection();
   }
 

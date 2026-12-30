@@ -7,6 +7,9 @@
     </div>
   </div>
 
+  <!-- On phones the top bar with the switcher is hidden. -->
+  <app-language-switcher class="sidebar_language" />
+
   <nav [attr.aria-label]="'Main Menu' | t">
     <p class="nav_title">{{ 'Your area' | t }}</p>
     @if (auth.emailVerified()) {
