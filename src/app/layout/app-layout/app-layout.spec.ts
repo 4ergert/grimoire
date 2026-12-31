@@ -82,7 +82,7 @@ describe('AppLayout', () => {
     const disabled = Array.from(element.querySelectorAll<HTMLButtonElement>('nav button:disabled'));
 
     expect(disabled.map((button) => button.textContent?.trim())).toEqual([
-      'Create', 'Stockfish', 'Log Out',
+      'Create', 'Log Out',
     ]);
   });
 

@@ -431,11 +431,11 @@ Training never changes saved PGNs. Scores are held only in memory.
 
 Choose **Create** in the main menu for free play and analysis. Analysis starts
 automatically in Create and stays enabled, including after moves and restarts.
-Computer play is available only through the separate **Play against Stockfish**
-menu button (and for guests). A modal overlay asks you to choose a strength
-level and **Play as White** or **Play as Black** before the board accepts
-moves. **Back** or Escape returns to the menu. Stockfish makes the opening move
-when you choose Black.
+Computer play is available only through the separate **Stockfish** entry (and
+for guests). Its page (`/stockfish`) asks you to choose a strength level; the
+board opens with **Play as White** or **Play as Black**. Guests choose in a
+dialog over the board instead, where **Back** or Escape returns to the sign-in
+screen. Stockfish makes the opening move when you choose Black.
 
 The analysis area shows:
 
@@ -483,7 +483,7 @@ when the analysis is hidden.
 When an engine game ends in a win, loss, or draw, a dialog announces the result
 and offers:
 
-- **New game…** – reset the board and choose level and side again.
+- **New game…** – discard the board and choose level and side again.
 - **Analyse game** – turn the finished game into a navigable analysis board.
 - **Save to repertoire** – not available to guests.
 - **Back to menu**

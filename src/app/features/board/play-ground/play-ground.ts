@@ -14,6 +14,7 @@ import { Chess, Color, Square } from 'chess.js';
 import { I18n, tr } from '../../../core/i18n/i18n';
 import { TranslatePipe } from '../../../core/i18n/translate-pipe';
 import { GameFolder } from '../../../core/library/game-folder';
+import { EngineGameOptions } from '../../../core/services/workspace';
 import { TrainingSession } from '../sessions/training-session';
 import { ChessBoard } from '../chess-board/chess-board';
 import { GameSession } from '../sessions/game-session';
@@ -77,12 +78,16 @@ export class PlayGround {
   readonly boardColorsOpen = signal(false);
   /** True while the side-selection dialog must be shown before an engine game starts. */
   readonly choosingEngineSide = computed(
-    () => this.computerGame() && this.mode() === 'play' && !this.engineSideChosen(),
+    () => this.computerGame() && this.mode() === 'play' && !this.engineSideChosen() && !this.engineGame(),
   );
   /** A saved game to open for viewing and editing; each new object loads it again. */
   readonly openedGame = input<{ pgn: string; readOnly?: boolean } | null>(null);
   /** The PGN currently stored for the opened game; empty if it was not saved since opening. */
   readonly storedPgn = input('');
+  /** Side and level chosen before the board was opened; the game starts right away. */
+  readonly engineGame = input<EngineGameOptions | null>(null);
+  /** Emits when a new engine game is wanted and the app frame has a page for choosing it. */
+  readonly newEngineGame = output<void>();
   /** Folder whose games are practised; when set, the component is in training mode. */
   readonly trainingFolder = input<GameFolder | null>(null);
   /** Active training round; `null` until one has started successfully. */
@@ -237,6 +242,10 @@ export class PlayGround {
         else if (this.editingSaved()) this.restart();
       });
     });
+    effect(() => {
+      const game = this.engineGame();
+      if (game) untracked(() => this.startEngineGame(game.color, game.strength));
+    });
   }
 
   /** Loads a saved game at its start position, ready to add variations. */
@@ -287,8 +296,15 @@ export class PlayGround {
     this.engineAnalysis.set(analyse);
   }
 
-  /** Discards the current engine game and returns to the side-selection dialog. */
+  /**
+   * Discards the current engine game to choose side and level again: in the app frame on its own
+   * page, otherwise in the side-selection dialog.
+   */
   chooseNewEngineGame(): void {
+    if (this.framed()) {
+      this.newEngineGame.emit();
+      return;
+    }
     this.setEngineMode('off');
     this.restart();
     this.engineSideChosen.set(false);

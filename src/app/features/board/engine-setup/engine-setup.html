@@ -1,0 +1,15 @@
+<section aria-labelledby="engine-setup-title">
+  <header>
+    <h2 id="engine-setup-title">{{ 'Play against Stockfish' | t }}</h2>
+  </header>
+
+  <div class="choice">
+    <app-engine-strength [(strength)]="strength" />
+    <button custom-button type="button" [disabled]="workspace.pending()" (click)="start('w')">
+      {{ 'Play as White' | t }}
+    </button>
+    <button custom-button type="button" [disabled]="workspace.pending()" (click)="start('b')">
+      {{ 'Play as Black' | t }}
+    </button>
+  </div>
+</section>

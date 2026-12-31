@@ -1,16 +1,26 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
+import type { Color } from 'chess.js';
 import { AppError } from '../app-error';
 import { Auth } from '../auth/auth';
 import { OpenedGame, GameFolder } from '../library/game-folder';
 import { GameLibrary } from '../library/game-library';
 import { tr } from '../i18n/i18n';
 
+/** Settings chosen for a game against the engine. */
+export interface EngineGameOptions {
+  /** Side the user plays. */
+  color: Color;
+  /** Engine level, 1 (weakest) to 10 (strongest). */
+  strength: number;
+}
+
 /** What the board was opened for. */
 export interface Board {
   /** Changes with every start, so that the board component is created anew. */
   id: number;
-  computerGame: boolean;
+  /** Side and level of a game against the engine; `null` for any other board. */
+  engineGame: EngineGameOptions | null;
   openedGame: OpenedGame | null;
   trainingFolder: GameFolder | null;
 }
@@ -69,13 +79,20 @@ export class Workspace {
   /** Whether the login form registers a new account. */
   readonly isSignUp = signal(false);
 
-  /**
-   * Starts a fresh game; requires a verified email.
-   *
-   * @param computer - Whether to play against the computer.
-   */
-  startPlaying(computer = false): void {
-    this.openBoard({ computerGame: computer });
+  /** Starts a fresh local game; requires a verified email. */
+  startPlaying(): void {
+    this.openBoard({});
+  }
+
+  /** Starts a game against the computer; requires a verified email. */
+  startEngineGame(game: EngineGameOptions): void {
+    this.openBoard({ engineGame: game });
+  }
+
+  /** Drops the board and goes to the page for choosing the next game against the computer. */
+  chooseEngineGame(): void {
+    this.closeBoard();
+    this.router.navigateByUrl('/stockfish');
   }
 
   /** Starts practising a folder; requires a verified email. */
@@ -94,7 +111,7 @@ export class Workspace {
     this.storedPgn.set('');
     this.board.set({
       id: ++this.boardId,
-      computerGame: false,
+      engineGame: null,
       openedGame: null,
       trainingFolder: null,
       ...board,

@@ -1,9 +1,11 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { computed, signal } from '@angular/core';
 import { afterEach, vi } from 'vitest';
+import { By } from '@angular/platform-browser';
 import { Router, provideRouter } from '@angular/router';
 
 import { AppShell } from './app-shell';
+import { PlayGround } from '../../features/board/play-ground/play-ground';
 import { appPages } from '../../app-pages.routes';
 import { Auth } from '../../core/auth/auth';
 import { UsernameTakenError } from '../../core/auth/session';
@@ -162,7 +164,7 @@ describe('AppShell', () => {
     await fixture.whenStable();
     const element: HTMLElement = fixture.nativeElement;
     expect(element.textContent).not.toContain('Stockfish');
-    workspace.startPlaying(true);
+    workspace.startEngineGame({ color: 'w', strength: 1 });
     workspace.openLibrary();
     workspace.openSavedGame({ folderId: 'folder', gameId: 'game', pgn: '1. e4 *' });
     workspace.startTraining({ id: 'folder', name: 'Training', color: 'w', games: [] });
@@ -184,8 +186,8 @@ describe('AppShell', () => {
     await press('I have verified');
     expect(element.textContent).toContain('Stockfish');
     expect(element.textContent).not.toContain('I have verified');
-    workspace.startPlaying(true);
-    expect(workspace.board()?.computerGame).toBe(true);
+    workspace.startEngineGame({ color: 'w', strength: 1 });
+    expect(workspace.board()?.engineGame).not.toBeNull();
   });
 
   it('reports verification check failures without unlocking the application', async () => {
@@ -320,25 +322,35 @@ describe('AppShell', () => {
     expect(component.guest()).toBe(false);
   });
 
-  it('should expose computer play only through the dedicated main menu action', async () => {
+  it('asks for level and side on its own page before showing the board against Stockfish', async () => {
     auth.user.set({ displayName: 'Test User', email: 'test@example.com' });
     await fixture.whenStable();
     const element: HTMLElement = fixture.nativeElement;
     await press('Create', 'nav');
-    expect(workspace.board()?.computerGame).toBe(false);
+    expect(workspace.board()?.engineGame).toBeNull();
     expect(element.textContent).not.toContain('Play as White');
     await press('Main Menu');
+
     await press('Stockfish', 'nav');
-    expect(workspace.board()?.computerGame).toBe(true);
-    expect(element.textContent).toContain('Play as White');
-    expect(element.textContent).toContain('Play as Black');
-    await press('Play as White');
+    expect(router.url).toBe('/stockfish');
+    expect(workspace.board()).toBeNull();
+    expect(element.querySelector('dialog')).toBeNull();
+    await press('Play as Black');
+
+    expect(router.url).toBe('/play');
+    expect(workspace.board()?.engineGame).toEqual({ color: 'b', strength: 1 });
     expect(element.querySelector('app-play-ground dialog')).toBeNull();
-    await press('New game');
-    expect(workspace.board()?.computerGame).toBe(true);
-    await press('Main Menu');
+    const playground = fixture.debugElement.query(By.directive(PlayGround)).componentInstance as PlayGround;
+    expect(playground.playerColor()).toBe('b');
+    expect(playground.engineMode()).toBe('opponent');
+
+    playground.chooseNewEngineGame();
+    await fixture.whenStable();
+    expect(router.url).toBe('/stockfish');
+    expect(workspace.board()).toBeNull();
+
     await press('Create', 'nav');
-    expect(workspace.board()?.computerGame).toBe(false);
+    expect(workspace.board()?.engineGame).toBeNull();
     expect(element.textContent).not.toContain('Play as Black');
   });
 
@@ -372,7 +384,7 @@ describe('AppShell', () => {
 
     expect(element.querySelector('app-game-library')).toBeNull();
     expect(boardVisible()).toBe(true);
-    expect(workspace.board()?.computerGame).toBe(false);
+    expect(workspace.board()?.engineGame).toBeNull();
     expect(element.querySelector('.move-history')).not.toBeNull();
   });
 
@@ -406,16 +418,17 @@ describe('AppShell', () => {
     auth.user.set({ displayName: 'Test User', email: 'test@example.com' });
     await fixture.whenStable();
     const element: HTMLElement = fixture.nativeElement;
-    await press('Stockfish', 'nav');
-    expect(element.querySelector('app-engine-side-dialog')).not.toBeNull();
+    await press('Create', 'nav');
+    await press('Board colors', 'app-play-ground');
+    expect(element.querySelector('app-board-colors-dialog')).not.toBeNull();
 
     // As with the browser's back button.
     await router.navigateByUrl('/');
     await fixture.whenStable();
-    expect(element.querySelector('app-engine-side-dialog')).toBeNull();
+    expect(element.querySelector('app-board-colors-dialog')).toBeNull();
 
     await press('Board', 'nav');
-    expect(element.querySelector('app-engine-side-dialog')).not.toBeNull();
+    expect(element.querySelector('app-board-colors-dialog')).not.toBeNull();
   });
 
   it('opens a fresh board when its address is entered directly', async () => {
@@ -423,7 +436,7 @@ describe('AppShell', () => {
     await router.navigateByUrl('/play');
     await fixture.whenStable();
 
-    expect(workspace.board()?.computerGame).toBe(false);
+    expect(workspace.board()?.engineGame).toBeNull();
     expect(boardVisible()).toBe(true);
   });
 
@@ -502,7 +515,7 @@ describe('AppShell', () => {
     auth.user.set({ displayName: 'Test User', email: 'test@example.com' });
     await fixture.whenStable();
     expectLinks();
-    workspace.startPlaying(true);
+    workspace.startEngineGame({ color: 'w', strength: 1 });
     await fixture.whenStable();
     expect(element.querySelector('app-legal-footer')).toBeNull();
   });
@@ -541,7 +554,7 @@ describe('AppShell', () => {
   it('keeps the board mounted while another page is open and drops it on logout', async () => {
     auth.user.set({ displayName: 'Test User', email: 'test@example.com' });
     await fixture.whenStable();
-    workspace.startPlaying(true);
+    workspace.startEngineGame({ color: 'w', strength: 1 });
     await fixture.whenStable();
     const element: HTMLElement = fixture.nativeElement;
     const playground = element.querySelector('app-play-ground');

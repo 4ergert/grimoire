@@ -1,0 +1,28 @@
+:host {
+  display: block;
+  margin-top: 28px;
+  color: var(--text);
+}
+
+header {
+  margin-bottom: 32px;
+  padding-left: 25px;
+  border-left: 2px solid var(--accent);
+}
+
+h2 {
+  margin: 0;
+  color: #faf7f3;
+  font: 400 40px/1.25 Georgia, serif;
+}
+
+.choice {
+  display: grid;
+  gap: 16px;
+  width: min(420px, 100%);
+  text-align: center;
+}
+
+button {
+  cursor: pointer;
+}

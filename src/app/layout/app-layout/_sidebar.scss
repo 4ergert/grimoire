@@ -220,6 +220,10 @@ nav {
     &:focus-visible {
       outline-offset: -2px;
     }
+
+    &:hover:not(:disabled) {
+      background-color: none;
+    }
   }
 
   .nav_item.active {
