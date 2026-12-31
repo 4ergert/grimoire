@@ -1,10 +1,11 @@
 import { Component, ElementRef, afterNextRender, output, viewChild } from '@angular/core';
 import { CustomButton } from '../button/button';
+import { AboutText } from '../about-text/about-text';
 import { TranslatePipe } from '../../core/i18n/translate-pipe';
 
 @Component({
   selector: 'app-about-dialog',
-  imports: [CustomButton, TranslatePipe],
+  imports: [CustomButton, AboutText, TranslatePipe],
   templateUrl: './about-dialog.html',
   styleUrl: './about-dialog.scss',
 })

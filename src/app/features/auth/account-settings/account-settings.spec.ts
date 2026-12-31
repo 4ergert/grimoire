@@ -1,53 +1,41 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { afterEach, vi } from 'vitest';
+import { signal } from '@angular/core';
+import { vi } from 'vitest';
 
-import { AccountDialog } from './account-dialog';
+import { AccountSettings } from './account-settings';
+import { Workspace } from '../../../core/services/workspace';
 
-describe('AccountDialog', () => {
-  let component: AccountDialog;
-  let fixture: ComponentFixture<AccountDialog>;
-  let dialog: HTMLDialogElement;
-  let deletion: HTMLDetailsElement;
+describe('AccountSettings', () => {
+  const workspace = { pending: signal(false), deleteAccount: vi.fn() };
+  let fixture: ComponentFixture<AccountSettings>;
+  let form: HTMLFormElement;
   let password: HTMLInputElement;
 
   beforeEach(async () => {
-    Object.defineProperty(HTMLDialogElement.prototype, 'showModal', {
-      configurable: true,
-      value: vi.fn(function (this: HTMLDialogElement) { this.open = true; }),
-    });
-    Object.defineProperty(HTMLDialogElement.prototype, 'close', {
-      configurable: true,
-      value: vi.fn(function (this: HTMLDialogElement) { this.open = false; }),
-    });
-    fixture = TestBed.createComponent(AccountDialog);
-    component = fixture.componentInstance;
+    vi.resetAllMocks();
+    workspace.pending.set(false);
+    TestBed.configureTestingModule({ providers: [{ provide: Workspace, useValue: workspace }] });
+    fixture = TestBed.createComponent(AccountSettings);
     await fixture.whenStable();
-    dialog = fixture.nativeElement.querySelector('dialog');
-    deletion = dialog.querySelector('details')!;
-    password = dialog.querySelector('#delete-password')!;
-    component.open();
-    deletion.open = true;
+    form = fixture.nativeElement.querySelector('form');
+    password = form.querySelector('#delete-password')!;
   });
 
-  afterEach(() => {
-    Reflect.deleteProperty(HTMLDialogElement.prototype, 'showModal');
-    Reflect.deleteProperty(HTMLDialogElement.prototype, 'close');
-  });
+  const submit = () => form.dispatchEvent(new Event('submit', { cancelable: true }));
 
-  it('clears the deletion form when closing', () => {
-    expect(component.isOpen()).toBe(true);
+  it('deletes the account with the entered password and clears the form', () => {
+    submit();
+    expect(workspace.deleteAccount).not.toHaveBeenCalled();
+
     password.value = 'test-password';
+    submit();
 
-    dialog.querySelector<HTMLButtonElement>('dialog > button')!.click();
-
-    expect(dialog.open).toBe(false);
-    expect(component.isOpen()).toBe(false);
+    expect(workspace.deleteAccount).toHaveBeenCalledExactlyOnceWith('test-password');
     expect(password.value).toBe('');
-    expect(deletion.open).toBe(false);
   });
 
   it('toggles the password visibility', async () => {
-    const toggle = dialog.querySelector<HTMLButtonElement>('.password_visibility')!;
+    const toggle = form.querySelector<HTMLButtonElement>('.password_visibility')!;
 
     expect(password.type).toBe('password');
     toggle.click();
@@ -59,14 +47,13 @@ describe('AccountDialog', () => {
     expect(password.type).toBe('password');
   });
 
-  it('stays open while deletion is pending', async () => {
-    fixture.componentRef.setInput('pending', true);
-    await fixture.whenStable();
-    const event = new Event('cancel', { cancelable: true });
+  it('ignores a submit while a request is pending', () => {
+    workspace.pending.set(true);
+    password.value = 'test-password';
 
-    dialog.dispatchEvent(event);
+    submit();
 
-    expect(event.defaultPrevented).toBe(true);
-    expect(dialog.open).toBe(true);
+    expect(workspace.deleteAccount).not.toHaveBeenCalled();
+    expect(password.value).toBe('test-password');
   });
 });

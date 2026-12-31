@@ -17,18 +17,19 @@ $line: 1px solid rgba(255, 255, 255, 0.18);
 .brand {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 16px;
   padding-bottom: 20px;
   border-bottom: $line;
 
   img {
-    width: 53px;
-    height: 53px;
+    width: 32px;
+    height: 32px;
   }
 
   h1 {
     font-size: 21px;
-    color: #f3ece7;
+    color: var(--accent);
+    text-shadow: 0 0 11px var(--accent);
   }
 
   p {
@@ -60,7 +61,7 @@ nav {
   gap: 12px;
   padding: 12px 16px;
   border: 0;
-  border-left: 3px solid transparent;
+  border-bottom: 1px solid transparent;
   border-radius: 8px;
   background: none;
   color: inherit;
@@ -69,6 +70,12 @@ nav {
   text-align: left;
   text-decoration: none;
   cursor: pointer;
+
+  background:
+    linear-gradient(90deg, transparent, var(--accent), transparent) bottom / 0% 1px no-repeat border-box,
+    radial-gradient(0% 1px at bottom, color-mix(in srgb, var(--accent) 0%, transparent), transparent) border-box,
+    color-mix(in srgb, var(--accent) 0%, transparent);
+  transition: background-size 0.3s ease;
 
   svg {
     flex-shrink: 0;
@@ -82,7 +89,7 @@ nav {
   }
 
   &:hover:not(:disabled) {
-    background: rgba(255, 255, 255, 0.07);
+    background-color: rgba(255, 255, 255, 0.07);
   }
 
   &:focus-visible {
@@ -96,9 +103,13 @@ nav {
 }
 
 .nav_item.active {
-  border-left-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  // A border colour cannot be a gradient, so the line that fades out is a background layer.
+  background:
+    linear-gradient(90deg, transparent, var(--accent), transparent) bottom / 90% 1px no-repeat border-box,
+    radial-gradient(32% 13px at bottom, color-mix(in srgb, var(--accent) 42%, transparent), transparent) border-box,
+    color-mix(in srgb, var(--accent) 0%, transparent);
   color: var(--accent);
+  text-shadow: 0 0 13px var(--accent);
   font-weight: 600;
 }
 
@@ -202,9 +213,8 @@ nav {
     flex-direction: column;
     gap: 4px;
     padding: 6px 8px;
-    border-top: 3px solid transparent;
     border-left: 0;
-    font-size: 11px;
+    font-size: 12px;
     white-space: nowrap;
 
     &:focus-visible {

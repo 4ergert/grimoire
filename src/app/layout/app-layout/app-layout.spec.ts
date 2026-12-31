@@ -63,15 +63,17 @@ describe('AppLayout', () => {
     expect(element.querySelector('app-game-library')).not.toBeNull();
   });
 
-  it('opens the about and settings dialogs from the sidebar', async () => {
-    element.querySelector<HTMLButtonElement>('nav .about')!.click();
+  it('shows about and settings as pages in the content area', async () => {
+    element.querySelector<HTMLAnchorElement>('nav .about')!.click();
     await fixture.whenStable();
-    expect(element.querySelector('app-about-dialog dialog')).not.toBeNull();
+    expect(element.querySelector('.content app-about')?.textContent).toContain('browser-based chess app');
+    expect(element.querySelector('[aria-current="page"]')?.textContent?.trim()).toBe('About');
 
-    const dialog = element.querySelector<HTMLDialogElement>('app-account-dialog dialog')!;
-    expect(dialog.open).toBe(false);
-    element.querySelector<HTMLButtonElement>('nav .settings')!.click();
-    expect(dialog.open).toBe(true);
+    element.querySelector<HTMLAnchorElement>('nav .settings')!.click();
+    await fixture.whenStable();
+    expect(element.querySelector('.content app-account-settings #delete-password')).not.toBeNull();
+    expect(element.querySelector('.topbar')?.textContent).toContain('Settings');
+    expect(element.querySelector('dialog')).toBeNull();
   });
 
   it('disables actions while a request is pending, but keeps navigation usable', async () => {
@@ -80,7 +82,7 @@ describe('AppLayout', () => {
     const disabled = Array.from(element.querySelectorAll<HTMLButtonElement>('nav button:disabled'));
 
     expect(disabled.map((button) => button.textContent?.trim())).toEqual([
-      'Create', 'Stockfish', 'Settings', 'Log Out',
+      'Create', 'Stockfish', 'Log Out',
     ]);
   });
 
@@ -88,9 +90,18 @@ describe('AppLayout', () => {
     verified.set(false);
     await fixture.whenStable();
 
-    expect(labels()).toEqual(['About', 'Settings', 'Log Out']);
+    expect(labels()).toEqual(['Home', 'About', 'Settings', 'Log Out']);
     expect(element.textContent).toContain('I have verified');
     expect(element.querySelector('app-legal-footer')).not.toBeNull();
+
+    element.querySelector<HTMLAnchorElement>('nav .settings')!.click();
+    await fixture.whenStable();
+    expect(element.querySelector('app-account-settings')).not.toBeNull();
+
+    await TestBed.inject(Router).navigateByUrl('/repertoire');
+    await fixture.whenStable();
+    expect(element.querySelector('app-game-library')).toBeNull();
+    expect(element.textContent).toContain('I have verified');
   });
 
   it('offers working legal links', async () => {

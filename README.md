@@ -288,8 +288,8 @@ Data access is enforced by Firebase Security Rules, not by hiding the web key.
 
 After signing in, the pages share one frame: a sidebar (a tab bar at the bottom
 on phones) leads to **Home** (`/`), **Repertoire** (`/repertoire`), the open
-board (`/play`), **Create**, **Stockfish**, **About**, **Settings** (account)
-and **Log Out**. The browser's back button moves between these pages. The board
+board (`/play`), **Create**, **Stockfish**, **About** (`/about`), **Settings**
+(account, `/settings`) and **Log Out**. The browser's back button moves between these pages. The board
 stays as it is while you visit other pages; **Board** in the sidebar returns to
 it. Reloading `/play` starts a fresh board.
 
@@ -620,14 +620,15 @@ The source is sorted by purpose: `core/` holds the logic behind the pages,
 | [layout/root-page/](./src/app/layout/root-page/) | Root page with the background image |
 | [layout/app-shell/](./src/app/layout/app-shell/) | Switching between login, guest board, and the signed-in app |
 | [layout/app-layout/](./src/app/layout/app-layout/) | Sidebar, page frame, and the open board |
-| [features/auth/](./src/app/features/auth/) | Sign-in and registration form, account settings and deletion |
+| [features/about/](./src/app/features/about/) | About page |
+| [features/auth/](./src/app/features/auth/) | Sign-in and registration form, settings page with account deletion |
 | [features/home/](./src/app/features/home/) | Home page and its folder list with direct training start |
 | [features/library/](./src/app/features/library/) | Repertoire page: folder browser, save forms, and deletion confirmation |
 | [features/board/play-ground/](./src/app/features/board/play-ground/) | Coordinates the board, its panels, and the dialogs |
 | [features/board/sessions/](./src/app/features/board/sessions/) | Game and training state: move tree, legal moves, comments, PGN, outcome |
 | [features/board/](./src/app/features/board/) | One folder per part: chessboard, game menu, move history, Stockfish panel, training panel, dialogs |
 | [features/legal/](./src/app/features/legal/) | Public legal page drafts |
-| [shared/](./src/app/shared/) | Button, language switcher, legal footer, and about dialog |
+| [shared/](./src/app/shared/) | Button, language switcher, legal footer, and the about text and dialog |
 | [public/img/chess-pieces/](./public/img/chess-pieces/) | One transparent SVG per piece and color |
 | [database.rules.json](./database.rules.json) | Realtime Database access and validation rules |
 | [scripts/](./scripts/) | Opening data update and username migration/rule-test helpers |

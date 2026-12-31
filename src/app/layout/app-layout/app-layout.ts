@@ -1,4 +1,4 @@
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
@@ -6,16 +6,21 @@ import { Auth } from '../../core/auth/auth';
 import { Workspace } from '../../core/services/workspace';
 import { Home } from '../../features/home/home';
 import { PlayGround } from '../../features/board/play-ground/play-ground';
-import { AboutDialog } from '../../shared/about-dialog/about-dialog';
-import { AccountDialog } from '../../features/auth/account-dialog/account-dialog';
 import { LegalFooter } from '../../shared/legal-footer/legal-footer';
 import { LanguageSwitcher } from '../../shared/language-switcher/language-switcher';
 import { TranslatePipe } from '../../core/i18n/translate-pipe';
 
+const TITLES: Partial<Record<string, string>> = {
+  '/repertoire': 'Repertoire',
+  '/about': 'About',
+  '/settings': 'Settings',
+};
+
 /**
  * Frame of the signed-in app: sidebar navigation around the current page. The board is kept
  * here rather than in its route, so that visiting other pages does not reset it.
- * Unverified users only see the home page with the verification actions.
+ * Unverified users see the home page with the verification actions instead of the other pages,
+ * except About and Settings.
  */
 @Component({
   selector: 'app-layout',
@@ -24,8 +29,6 @@ import { TranslatePipe } from '../../core/i18n/translate-pipe';
     RouterOutlet,
     Home,
     PlayGround,
-    AboutDialog,
-    AccountDialog,
     LegalFooter,
     LanguageSwitcher,
     TranslatePipe,
@@ -38,7 +41,6 @@ export class AppLayout {
   readonly auth = inject(Auth);
   readonly workspace = inject(Workspace);
   private readonly router = inject(Router);
-  readonly aboutOpen = signal(false);
   private readonly url = toSignal(
     this.router.events.pipe(
       filter((event) => event instanceof NavigationEnd),
@@ -55,7 +57,11 @@ export class AppLayout {
     const board = this.workspace.board();
     return board && this.auth.emailVerified() ? [board] : [];
   });
-  readonly title = computed(() => (this.path() === '/repertoire' ? 'Repertoire' : 'Home'));
+  readonly title = computed(() => TITLES[this.path()] ?? 'Home');
+  /** Whether the page of the route is shown; About and Settings need no verified email. */
+  readonly showsPage = computed(
+    () => this.auth.emailVerified() || ['/about', '/settings'].includes(this.path()),
+  );
 
   constructor() {
     // A board must not outlive the session it was opened in.

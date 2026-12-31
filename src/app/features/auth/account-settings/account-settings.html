@@ -1,16 +1,15 @@
-<dialog
-  #dialog
-  aria-labelledby="settings-title"
-  (cancel)="$event.preventDefault(); close(deleteForm, deletion)"
->
-  <h2 id="settings-title">{{ 'Settings' | t }}</h2>
+<section aria-labelledby="settings-title">
+  <header class="header">
+    <h2 id="settings-title">{{ 'Settings' | t }}</h2>
+  </header>
+
   <details #deletion class="account-deletion">
     <summary>{{ 'Delete account' | t }}</summary>
     <p>
       {{ 'Permanently delete your account, profile, and all saved folders and games. This cannot be undone. Enter your current password to confirm.' | t }}
     </p>
     <form #deleteForm (submit)="confirmDeletion($event, deleteForm, deletePassword)">
-      <fieldset [disabled]="pending()">
+      <fieldset [disabled]="workspace.pending()">
         <label for="delete-password">{{ 'Current password' | t }}</label>
         <div class="password_input">
           <input
@@ -39,17 +38,10 @@
           </button>
         </div>
         <button custom-button type="submit">
-          {{ pending() ? ('Please wait...' | t) : ('Permanently delete my account' | t) }}
+          {{ workspace.pending() ? ('Please wait...' | t) : ('Permanently delete my account' | t) }}
         </button>
         <button type="button" (click)="deleteForm.reset(); deletion.open = false">{{ 'Cancel' | t }}</button>
       </fieldset>
     </form>
   </details>
-
-  @if (error()) {
-  <p class="auth_error" role="alert">{{ error() | t }}</p>
-  }
-  <button custom-button type="button" autofocus [disabled]="pending()" (click)="close(deleteForm, deletion)">
-    {{ 'Back' | t }}
-  </button>
-</dialog>
+</section>

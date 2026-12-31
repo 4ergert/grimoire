@@ -212,6 +212,7 @@ describe('AppShell', () => {
   it('confirms account deletion with a password and returns to login', async () => {
     auth.user.set({ displayName: 'Test User', email: 'test@example.com' });
     auth.deleteAccount.mockImplementation(async () => auth.user.set(null));
+    await router.navigateByUrl('/settings');
     await fixture.whenStable();
     const element: HTMLElement = fixture.nativeElement;
     const details = element.querySelector<HTMLDetailsElement>('.account-deletion')!;
@@ -232,6 +233,7 @@ describe('AppShell', () => {
 
   it('allows cancelling account deletion without changing data', async () => {
     auth.user.set({ displayName: 'Test User', email: 'test@example.com' });
+    await router.navigateByUrl('/settings');
     await fixture.whenStable();
     const details: HTMLDetailsElement = fixture.nativeElement.querySelector('.account-deletion');
     details.open = true;

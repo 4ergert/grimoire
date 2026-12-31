@@ -1,33 +1,23 @@
-// Settings dialog with account deletion.
-dialog {
-  box-sizing: border-box;
-  width: min(420px, calc(100% - 32px));
-  padding: 24px;
-  border: 1px solid var(--text-frame);
-  background: var(--surface);
+:host {
+  display: block;
+  margin-top: 28px;
   color: var(--text);
-  text-align: center;
+}
+
+.header {
+  margin-bottom: 32px;
+  padding-left: 25px;
+  border-left: 2px solid var(--accent);
 
   h2 {
-    margin-top: 0;
+    margin: 0;
+    color: #faf7f3;
+    font: 400 40px/1.25 Georgia, serif;
   }
-
-  > button {
-    width: 100%;
-    margin-top: 16px;
-  }
-}
-
-.auth_error {
-  color: var(--danger);
-}
-
-dialog::backdrop {
-  background: #000000b3;
 }
 
 .account-deletion {
-  width: 100%;
+  width: min(420px, 100%);
   overflow-wrap: anywhere;
 
   summary {
@@ -39,13 +29,31 @@ dialog::backdrop {
     display: grid;
     gap: 12px;
     min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
   }
 
   input {
     box-sizing: border-box;
     width: 100%;
     min-width: 0;
+    padding: 10px 12px;
+    border: 1px solid var(--text-frame);
+    border-radius: 5px;
+    background: rgba(255, 255, 255, 0.08);
     color: var(--highlight);
+    font: inherit;
+  }
+
+  button[type='button']:not(.password_visibility) {
+    padding: 8px 12px;
+    border: 1px solid var(--text-frame);
+    border-radius: 5px;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    cursor: pointer;
   }
 
   input:autofill,
