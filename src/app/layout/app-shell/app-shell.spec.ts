@@ -332,7 +332,7 @@ describe('AppShell', () => {
     await press('Main Menu');
 
     await press('Stockfish', 'nav');
-    expect(router.url).toBe('/stockfish');
+    expect(router.url).toBe('/engine');
     expect(workspace.board()).toBeNull();
     expect(element.querySelector('dialog')).toBeNull();
     await press('Play as Black');
@@ -346,7 +346,7 @@ describe('AppShell', () => {
 
     playground.chooseNewEngineGame();
     await fixture.whenStable();
-    expect(router.url).toBe('/stockfish');
+    expect(router.url).toBe('/engine');
     expect(workspace.board()).toBeNull();
 
     await press('Create', 'nav');

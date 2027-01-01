@@ -92,7 +92,7 @@ export class Workspace {
   /** Drops the board and goes to the page for choosing the next game against the computer. */
   chooseEngineGame(): void {
     this.closeBoard();
-    this.router.navigateByUrl('/stockfish');
+    this.router.navigateByUrl('/engine');
   }
 
   /** Starts practising a folder; requires a verified email. */

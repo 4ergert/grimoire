@@ -11,7 +11,8 @@ export const appPages: Routes = [
   { path: '', component: Home, pathMatch: 'full' },
   { path: 'repertoire', component: Repertoire },
   { path: 'play', component: BoardPage },
-  { path: 'stockfish', component: EngineSetup },
+  // Not `stockfish`: the engine files are in a folder of that name, which the web server would serve.
+  { path: 'engine', component: EngineSetup },
   { path: 'about', component: About },
   { path: 'settings', component: AccountSettings },
 ];

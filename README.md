@@ -432,7 +432,7 @@ Training never changes saved PGNs. Scores are held only in memory.
 Choose **Create** in the main menu for free play and analysis. Analysis starts
 automatically in Create and stays enabled, including after moves and restarts.
 Computer play is available only through the separate **Stockfish** entry (and
-for guests). Its page (`/stockfish`) asks you to choose a strength level; the
+for guests). Its page (`/engine`) asks you to choose a strength level; the
 board opens with **Play as White** or **Play as Black**. Guests choose in a
 dialog over the board instead, where **Back** or Escape returns to the sign-in
 screen. Stockfish makes the opening move when you choose Black.
@@ -527,7 +527,8 @@ Build with `npm run build` and upload the **entire contents** of
 (the app expects to live at `/`). The build includes
 [public/.htaccess](./public/.htaccess) for Apache hosts such as ALL-INKL. It:
 
-- redirects HTTP to HTTPS,
+- redirects HTTP to HTTPS and `www.` to the address without it (the Firebase API
+  key refuses sign-in requests from `www.`),
 - returns `index.html` for client routes like `/impressum` and `/datenschutz`
   (requests with a file extension are not rewritten, so a missing file is a
   real 404),

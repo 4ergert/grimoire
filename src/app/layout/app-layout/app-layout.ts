@@ -12,7 +12,7 @@ import { TranslatePipe } from '../../core/i18n/translate-pipe';
 
 const TITLES: Partial<Record<string, string>> = {
   '/repertoire': 'Repertoire',
-  '/stockfish': 'Stockfish',
+  '/engine': 'Stockfish',
   '/about': 'About',
   '/settings': 'Settings',
 };
