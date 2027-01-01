@@ -1,5 +1,5 @@
 import { Component, ElementRef, afterNextRender, input, output, signal, viewChild } from '@angular/core';
-import { CustomButton } from '../../../shared/button/button';
+import { GlowButton } from '../../../shared/glow-button/glow-button';
 import { EngineStrength } from '../engine-strength/engine-strength';
 import { TranslatePipe } from '../../../core/i18n/translate-pipe';
 import { EngineGameOptions } from '../../../core/services/workspace';
@@ -10,7 +10,7 @@ import { EngineGameOptions } from '../../../core/services/workspace';
  */
 @Component({
   selector: 'app-engine-side-dialog',
-  imports: [CustomButton, EngineStrength, TranslatePipe],
+  imports: [GlowButton, EngineStrength, TranslatePipe],
   templateUrl: './engine-side-dialog.html',
   styleUrl: './engine-side-dialog.scss',
 })

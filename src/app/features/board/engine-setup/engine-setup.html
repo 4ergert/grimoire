@@ -5,10 +5,10 @@
 
   <div class="choice">
     <app-engine-strength [(strength)]="strength" />
-    <button custom-button type="button" [disabled]="workspace.pending()" (click)="start('w')">
+    <button glow-button type="button" [disabled]="workspace.pending()" (click)="start('w')">
       {{ 'Play as White' | t }}
     </button>
-    <button custom-button type="button" [disabled]="workspace.pending()" (click)="start('b')">
+    <button glow-button type="button" [disabled]="workspace.pending()" (click)="start('b')">
       {{ 'Play as Black' | t }}
     </button>
   </div>

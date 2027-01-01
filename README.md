@@ -36,7 +36,7 @@ and Firebase Realtime Database.
   move history and the move toolbar on the right. Narrower windows use a single
   column.
 
-**Create mode (free play and annotation)**
+**Free board (play, analysis and annotation)**
 
 - Move history grouped by move number, with **variations** as a collapsible tree
   below their turn. Click a move to jump to that position, step through with
@@ -286,14 +286,19 @@ Data access is enforced by Firebase Security Rules, not by hiding the web key.
 
 ## Playing chess
 
+After signing in, **About** (`/about`) explains the app until you tick **From
+now on, start on the home page** below the text; the choice is stored in the
+browser.
+
 After signing in, the pages share one frame: a sidebar (a tab bar at the bottom
-on phones) leads to **Home** (`/`), **Repertoire** (`/repertoire`), the open
-board (`/play`), **Create**, **Stockfish**, **About** (`/about`), **Settings**
+on phones) leads to **Home** (`/`), **Repertoire** (`/repertoire`), **Board**
+(`/play`), **Stockfish**, **About** (`/about`), **Settings**
 (account, `/settings`) and **Log Out**. The browser's back button moves between these pages. The board
 stays as it is while you visit other pages; **Board** in the sidebar returns to
 it. Reloading `/play` starts a fresh board.
 
-Select **Create** in the sidebar to play. White moves first.
+Select **Board** in the sidebar to analyse and build your repertoire. It opens a
+free board, or returns to the board that is already open. White moves first.
 
 1. Click a piece to select it and show its legal destinations, or drag it.
 2. Click or drop it on a destination to move or capture.
@@ -312,12 +317,13 @@ removes the current move and everything after it; if that was the main line, the
 next variation takes its place.
 
 Use the ☰ game menu for these controls. From 1000 px width the same actions
-appear in a navbar at the top instead. On the board the sidebar shrinks to its
-icons; on phones the tab bar is hidden there.
+appear in a navbar at the top instead. The arrow button next to the logo
+collapses the sidebar to its icons and opens it again; the choice is remembered.
+On phones the tab bar is hidden on the board.
 
 | Control | Behavior |
 | --- | --- |
-| **Analyse position** | Toggle analysis (games against Stockfish only; Create always analyses) |
+| **Analyse position** | Toggle analysis (games against Stockfish only; the free board always analyses) |
 | **Create New** / **New game** | Immediately reset the position, move list and comments |
 | **Flip board** | Switch perspective, coordinates, and animation direction without changing the game |
 | **Board colors** | Open the board color dialog |
@@ -364,8 +370,8 @@ the game automatically rather than requiring a draw claim.
 
 ## Saving, replaying, and deleting games
 
-The signed-in home page lists your folders; select **Practise** to train one, or
-**View all** to manage them. Open **Repertoire** from the sidebar to create named
+The signed-in home page lists your folders; click a folder's row to train it, or
+select **New repertoire** to manage them. Open **Repertoire** from the sidebar to create named
 folders and browse their games. You can also create a folder from the save screen.
 
 To save a game:
@@ -382,8 +388,8 @@ through it, add variations and comments, and analyse positions. **Save changes**
 in the history header overwrites that game; leaving the board without it discards
 the changes. **Create New** detaches the board from the saved game.
 
-**Create** at the bottom left of an expanded folder closes the repertoire and
-opens Create mode, like **Create** in the main menu.
+**new line** at the bottom left of an expanded folder closes the repertoire and
+opens a fresh free board.
 
 The trash button beside each game asks for confirmation before permanently
 deleting that game's record from Firebase. The folder and other games remain.
@@ -429,8 +435,8 @@ Training never changes saved PGNs. Scores are held only in memory.
 
 ## Stockfish analysis and opponent
 
-Choose **Create** in the main menu for free play and analysis. Analysis starts
-automatically in Create and stays enabled, including after moves and restarts.
+On the free board, analysis starts automatically and stays enabled, including
+after moves and restarts.
 Computer play is available only through the separate **Stockfish** entry (and
 for guests). Its page (`/engine`) asks you to choose a strength level; the
 board opens with **Play as White** or **Play as Black**. Guests choose in a
@@ -456,7 +462,7 @@ including analysis on your own turn. The board is locked during engine turns.
 
 ### Strength levels
 
-The strength selector offers levels 1–10 (default 1), each with a name and a
+The strength slider offers levels 1–10 (default 1), each with a name and a
 short description of how it plays. They are not calibrated Elo ratings. Each
 level fixes the search depth and the number of best moves the engine picks from
 at random:
@@ -629,7 +635,7 @@ The source is sorted by purpose: `core/` holds the logic behind the pages,
 | [features/board/sessions/](./src/app/features/board/sessions/) | Game and training state: move tree, legal moves, comments, PGN, outcome |
 | [features/board/](./src/app/features/board/) | One folder per part: chessboard, game menu, move history, Stockfish panel, training panel, dialogs |
 | [features/legal/](./src/app/features/legal/) | Public legal page drafts |
-| [shared/](./src/app/shared/) | Button, language switcher, legal footer, and the about text and dialog |
+| [shared/](./src/app/shared/) | Buttons, language switcher, legal footer, and the about text and dialog |
 | [public/img/chess-pieces/](./public/img/chess-pieces/) | One transparent SVG per piece and color |
 | [database.rules.json](./database.rules.json) | Realtime Database access and validation rules |
 | [scripts/](./scripts/) | Opening data update and username migration/rule-test helpers |

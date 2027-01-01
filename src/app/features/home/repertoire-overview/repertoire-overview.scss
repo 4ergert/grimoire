@@ -1,3 +1,5 @@
+@use '../../../shared/glow-button/fading-frame' as *;
+
 $line: 1px solid rgba(255, 255, 255, 0.22);
 
 :host {
@@ -40,34 +42,114 @@ ul {
   margin: 0;
   padding: 0;
   list-style: none;
-  border-top: $line;
 }
 
 li {
   display: flex;
   align-items: center;
   gap: 20px;
-  padding: 20px 4px;
-  border-bottom: $line;
+  padding: 18px 16px;
 }
 
+.row {
+  position: relative;
+  margin-bottom: 12px;
+  border-radius: 5px;
+
+  &::before {
+    @include fading-frame;
+  }
+
+  &:has(.practise:hover:not(:disabled)),
+  &:has(.practise:focus-visible) {
+    &::before {
+      --line-end: 70%;
+    }
+
+    .side::before {
+      box-shadow:
+        0 0 22px color-mix(in srgb, var(--accent) 75%, transparent),
+        inset 0 0 16px color-mix(in srgb, var(--accent) 55%, transparent);
+    }
+  }
+
+  &:has(.practise:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+}
+
+.practise {
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  color: color-mix(in srgb, var(--accent) 50%, white);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: text-shadow 0.4s ease, color 0.4s ease;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  &:hover:not(:disabled),
+  &:focus-visible {
+    color: var(--accent);
+    text-shadow: 0 0 11px var(--accent);
+  }
+
+  // The row shows the focus outline.
+  &:focus-visible {
+    outline: none;
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+}
+
+// Rune stone: a glowing diamond around the knight.
 .side {
+  position: relative;
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  background: #eee7de;
+  width: 52px;
+  height: 52px;
 
-  &.black {
-    border: 1px solid var(--secondary);
-    background: #5a6064;
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 8px;
+    border: 1px solid var(--accent);
+    box-shadow:
+      0 0 12px color-mix(in srgb, var(--accent) 40%, transparent),
+      inset 0 0 10px color-mix(in srgb, var(--accent) 27%, transparent);
+    transform: rotate(45deg);
   }
 
-  img {
-    width: 36px;
-    height: 36px;
+  svg {
+    position: relative;
+    width: 28px;
+    height: 28px;
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 1.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .knight {
+    fill: color-mix(in srgb, var(--accent) 12%, white);
+  }
+
+  &.black .knight {
+    fill: var(--primary);
   }
 }
 
@@ -128,6 +210,7 @@ p.state {
 @media (max-width: 500px) {
   li {
     gap: 12px;
+    padding-inline: 10px;
   }
 
   h3 {

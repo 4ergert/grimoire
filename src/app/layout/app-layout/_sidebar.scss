@@ -125,19 +125,64 @@ nav {
   display: none;
 }
 
+.sidebar_toggle {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+
+  svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: rotate 0.25s ease;
+  }
+
+  &:hover {
+    color: var(--accent);
+    background: rgba(255, 255, 255, 0.07);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+  }
+}
+
 @media (min-width: 801px) {
-  :host(.on-board) {
+  // Keeps the labels on one line while the width is animating.
+  .sidebar {
+    overflow-x: hidden;
+    white-space: nowrap;
+  }
+
+  :host(.collapsed) {
     .sidebar {
       padding: 16px 8px;
     }
 
     .brand {
-      justify-content: center;
+      flex-direction: column;
+      gap: 12px;
       padding-bottom: 12px;
+    }
 
-      img {
-        width: 40px;
-        height: 40px;
+    .sidebar_toggle {
+      margin-left: 0;
+
+      svg {
+        rotate: 180deg;
       }
     }
 
@@ -181,6 +226,10 @@ nav {
 
   .sidebar_language {
     display: inline-flex;
+  }
+
+  .sidebar_toggle {
+    display: none;
   }
 
   .brand {

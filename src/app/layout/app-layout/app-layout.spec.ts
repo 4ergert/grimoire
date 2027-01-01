@@ -6,6 +6,7 @@ import { afterEach, vi } from 'vitest';
 import { AppLayout } from './app-layout';
 import { appPages } from '../../app-pages.routes';
 import { Auth } from '../../core/auth/auth';
+import { StartPage } from '../../core/services/start-page';
 import { Workspace } from '../../core/services/workspace';
 import { GameLibrary } from '../../core/library/game-library';
 import { I18n } from '../../core/i18n/i18n';
@@ -26,6 +27,8 @@ describe('AppLayout', () => {
 
   beforeEach(async () => {
     verified.set(true);
+    // Keeps the app on the home page; without it, About greets the user.
+    localStorage.setItem('grimoire.startAtHome', 'true');
     Object.defineProperty(HTMLDialogElement.prototype, 'showModal', {
       configurable: true,
       value: vi.fn(function (this: HTMLDialogElement) { this.open = true; }),
@@ -46,13 +49,33 @@ describe('AppLayout', () => {
   });
 
   afterEach(() => {
+    localStorage.removeItem('grimoire.startAtHome');
     Reflect.deleteProperty(HTMLDialogElement.prototype, 'showModal');
     vi.restoreAllMocks();
   });
 
+  it('greets a verified user with About until the home page is chosen', async () => {
+    const router = TestBed.inject(Router);
+    fixture.destroy();
+    TestBed.inject(StartPage).setAtHome(false);
+    verified.set(false);
+    const next = TestBed.createComponent(AppLayout);
+    await next.whenStable();
+    expect(router.url).toBe('/');
+
+    verified.set(true);
+    await next.whenStable();
+    expect(router.url).toBe('/about');
+
+    const box = (next.nativeElement as HTMLElement).querySelector<HTMLInputElement>('app-about input')!;
+    expect(box.checked).toBe(false);
+    box.click();
+    expect(localStorage.getItem('grimoire.startAtHome')).toBe('true');
+  });
+
   it('lists the areas including About and marks the current page', async () => {
     expect(labels()).toEqual([
-      'Home', 'Repertoire', 'Create', 'Stockfish', 'About', 'Settings', 'Log Out',
+      'Home', 'Repertoire', 'Board', 'Stockfish', 'About', 'Settings', 'Log Out',
     ]);
     expect(element.querySelector('[aria-current="page"]')?.textContent?.trim()).toBe('Home');
 
@@ -63,10 +86,24 @@ describe('AppLayout', () => {
     expect(element.querySelector('app-game-library')).not.toBeNull();
   });
 
+  it('collapses the sidebar by its button and remembers that', async () => {
+    const toggle = element.querySelector<HTMLButtonElement>('.sidebar_toggle')!;
+    expect(element.classList).not.toContain('collapsed');
+
+    toggle.click();
+    await fixture.whenStable();
+
+    expect(element.classList).toContain('collapsed');
+    expect(toggle.getAttribute('aria-label')).toBe('Expand sidebar');
+    const reopened = TestBed.createComponent(AppLayout);
+    expect(reopened.componentInstance.collapsed()).toBe(true);
+    localStorage.removeItem('grimoire.sidebarCollapsed');
+  });
+
   it('shows about and settings as pages in the content area', async () => {
     element.querySelector<HTMLAnchorElement>('nav .about')!.click();
     await fixture.whenStable();
-    expect(element.querySelector('.content app-about')?.textContent).toContain('browser-based chess app');
+    expect(element.querySelector('.content app-about')?.textContent).toContain('Your spellbook of openings');
     expect(element.querySelector('[aria-current="page"]')?.textContent?.trim()).toBe('About');
 
     element.querySelector<HTMLAnchorElement>('nav .settings')!.click();
@@ -81,9 +118,7 @@ describe('AppLayout', () => {
     await fixture.whenStable();
     const disabled = Array.from(element.querySelectorAll<HTMLButtonElement>('nav button:disabled'));
 
-    expect(disabled.map((button) => button.textContent?.trim())).toEqual([
-      'Create', 'Log Out',
-    ]);
+    expect(disabled.map((button) => button.textContent?.trim())).toEqual(['Log Out']);
   });
 
   it('only offers verification, About and account actions to unverified users', async () => {

@@ -1,0 +1,40 @@
+@use 'fading-frame' as *;
+
+:host {
+  position: relative;
+  padding: 13px 20px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: color-mix(in srgb, var(--accent) 50%, rgba(255, 255, 255, 0.851));
+  text-shadow: 0 0 0 var(--accent);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: text-shadow 0.4s ease, color 0.4s ease;
+}
+
+:host(:hover:not(:disabled)) {
+  color: color-mix(in srgb, var(--accent) 100%, rgba(255, 255, 255, 0.851));
+  text-shadow: 0 0 11px var(--accent);
+}
+
+:host::before {
+  @include fading-frame;
+}
+
+:host(:hover:not(:disabled))::before,
+:host(:focus-visible)::before {
+  --line-end: 70%;
+}
+
+:host(:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+:host(:disabled) {
+  opacity: 0.45;
+  cursor: default;
+}

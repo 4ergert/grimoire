@@ -6,9 +6,16 @@ import { TranslatePipe } from '../../core/i18n/translate-pipe';
   selector: 'app-about-text',
   imports: [TranslatePipe],
   template: `
+    <h3>{{ 'Your spellbook of openings' | t }}</h3>
     <p>
       {{
-        'Grimoire is a browser-based chess app for analysis, play and opening practice. You can play against Stockfish at several strength levels or analyze positions, save games as PGN to your own repertoire, replay them, and drill them in randomized training rounds. The interface is available in German and English. Built with Angular, TypeScript, chess.js and Stockfish.js, using Firebase for accounts and storage. The engine runs entirely in the browser, and a guest mode works without an account.'
+        'Mages collected their formulas in a grimoire. Yours holds your openings: every variation you have played, checked and found good. Open it and practise until the move comes by itself.'
+          | t
+      }}
+    </p>
+    <p class="note">
+      {{
+        'You can also play against Stockfish. Without an account you can practise the example repertoire. Built with Angular, TypeScript, chess.js, Stockfish.js and Firebase.'
           | t
       }}
     </p>
@@ -18,9 +25,21 @@ import { TranslatePipe } from '../../core/i18n/translate-pipe';
       display: block;
     }
 
+    h3 {
+      margin: 0 0 12px;
+      color: var(--accent);
+      font: 400 26px/1.3 Georgia, serif;
+    }
+
     p {
       margin: 0;
-      line-height: 1.5;
+      line-height: 1.6;
+    }
+
+    .note {
+      margin-top: 24px;
+      font-size: 13px;
+      opacity: 0.75;
     }
   `,
 })

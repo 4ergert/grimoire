@@ -11,9 +11,13 @@
   <ul>
     @for (folder of folders(); track folder.id) {
     @let folderName = folder.example ? (folder.name | t) : folder.name;
-    <li>
+    <li class="row">
+      <!-- A filled knight stands for White, an outlined one for Black. -->
       <span class="side" [class.black]="folder.color === 'b'" aria-hidden="true">
-        <img [src]="'img/chess-pieces/' + (folder.color === 'w' ? 'white' : 'black') + '-knight.svg'" alt="" />
+        <svg viewBox="0 0 24 24">
+          <path class="knight" d="M9 21c0-5 6-6 4-10l-4 2-3-2 6-7V2l3 3c4 4 3 10 2 16z" />
+          <path d="M7 21h12" />
+        </svg>
       </span>
       <div class="info">
         <h3>{{ folderName }}</h3>
@@ -22,7 +26,8 @@
           {{ (folder.games.length === 1 ? '{count} variation' : '{count} variations') | t: { count: folder.games.length } }}
         </p>
       </div>
-      <button type="button" class="text_link practise" [disabled]="pending() || !folder.games.length"
+      <!-- Stretched over the whole row, so that a click anywhere on it starts practising. -->
+      <button type="button" class="practise" [disabled]="pending() || !folder.games.length"
         [attr.aria-label]="'Practise {name}' | t: { name: folderName }" (click)="practise.emit(folder)">
         {{ 'Practise' | t }} <span aria-hidden="true">→</span>
       </button>

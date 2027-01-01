@@ -41,6 +41,7 @@ describe('AppShell', () => {
       }),
     });
     vi.resetAllMocks();
+    localStorage.setItem('grimoire.startAtHome', 'true');
     auth.user.set(null);
     auth.username.set('Test User');
     auth.usernameUnavailable.set(false);
@@ -75,6 +76,7 @@ describe('AppShell', () => {
   });
 
   afterEach(() => {
+    localStorage.removeItem('grimoire.startAtHome');
     Reflect.deleteProperty(HTMLDialogElement.prototype, 'showModal');
   });
 
@@ -326,7 +328,7 @@ describe('AppShell', () => {
     auth.user.set({ displayName: 'Test User', email: 'test@example.com' });
     await fixture.whenStable();
     const element: HTMLElement = fixture.nativeElement;
-    await press('Create', 'nav');
+    await press('Board', 'nav');
     expect(workspace.board()?.engineGame).toBeNull();
     expect(element.textContent).not.toContain('Play as White');
     await press('Main Menu');
@@ -349,7 +351,7 @@ describe('AppShell', () => {
     expect(router.url).toBe('/engine');
     expect(workspace.board()).toBeNull();
 
-    await press('Create', 'nav');
+    await press('Board', 'nav');
     expect(workspace.board()?.engineGame).toBeNull();
     expect(element.textContent).not.toContain('Play as Black');
   });
@@ -372,7 +374,7 @@ describe('AppShell', () => {
     expect(element.querySelector('app-play-ground')).toBeNull();
   });
 
-  it('should start Create from a repertoire folder like the main menu does', async () => {
+  it('should start a free board from a repertoire folder', async () => {
     auth.user.set({ displayName: 'Test User', email: 'test@example.com' });
     await fixture.whenStable();
     const element: HTMLElement = fixture.nativeElement;
@@ -396,7 +398,7 @@ describe('AppShell', () => {
       element.querySelector<HTMLButtonElement>(selector)!.click();
       await fixture.whenStable();
     };
-    await press('Create', 'nav');
+    await press('Board', 'nav');
     await click('[data-square="e2"]');
     await click('[data-square="e4"]');
     await click('[data-square="e7"]');
@@ -418,7 +420,7 @@ describe('AppShell', () => {
     auth.user.set({ displayName: 'Test User', email: 'test@example.com' });
     await fixture.whenStable();
     const element: HTMLElement = fixture.nativeElement;
-    await press('Create', 'nav');
+    await press('Board', 'nav');
     await press('Board colors', 'app-play-ground');
     expect(element.querySelector('app-board-colors-dialog')).not.toBeNull();
 
@@ -490,7 +492,9 @@ describe('AppShell', () => {
     element.querySelector<HTMLButtonElement>('[aria-label="e5"]')!.click();
     await fixture.whenStable();
     expect(element.textContent).toContain('Round complete!');
-    await press('Create', 'nav');
+    // "Board" would return to the training, so leave it first.
+    await press('Main Menu', 'app-play-ground');
+    await press('Board', 'nav');
     expect(element.querySelector('.training-panel')).toBeNull();
     expect(element.querySelector('.move-history')).not.toBeNull();
     expect(element.querySelector('[aria-label="e2 White Pawn"]')).not.toBeNull();
@@ -531,7 +535,7 @@ describe('AppShell', () => {
     aboutButton.click();
     await fixture.whenStable();
     expect(element.querySelector('app-about-dialog dialog')?.textContent).toContain(
-      'browser-based chess app',
+      'Your spellbook of openings',
     );
 
     element.querySelector<HTMLButtonElement>('app-about-dialog button')!.click();
@@ -886,7 +890,7 @@ describe('AppShell', () => {
     await fixture.whenStable();
     const element: HTMLElement = fixture.nativeElement;
 
-    await press('Create', 'nav');
+    await press('Board', 'nav');
 
     expect(element.querySelector('app-home')).toBeNull();
     expect(element.querySelector('app-play-ground')).not.toBeNull();

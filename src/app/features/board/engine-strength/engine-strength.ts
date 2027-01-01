@@ -21,70 +21,139 @@ const LEVELS = [
   { value: 10, name: tr('Maximum'), description: tr('Always plays its best move.') },
 ];
 
-/** Select box for the engine level; supports two-way binding via `[(strength)]`. */
+/** Slider for the engine level; supports two-way binding via `[(strength)]`. */
 @Component({
   selector: 'app-engine-strength',
   imports: [TranslatePipe],
   template: `
-    <label class="engine-strength-label" for="engine-strength">{{ 'Level (1–10)' | t }}</label>
-    <select
-      id="engine-strength"
-      aria-describedby="engine-strength-description"
-      #strengthSelect
-      (change)="strength.set(+strengthSelect.value)"
-    >
-      @for (level of levels; track level.value) {
-        <option [value]="level.value" [selected]="level.value === strength()">
-          {{ level.value }} – {{ level.name | t }}
-        </option>
-      }
-    </select>
-    <p id="engine-strength-description">{{ levels[strength() - 1].description | t }}</p>
+    @let level = levels[strength() - 1];
+    <p class="name">{{ level.name | t }}</p>
+    <div class="slider">
+      <div class="ticks" aria-hidden="true">
+        @for (tick of levels; track tick.value) {
+          <i></i>
+        }
+      </div>
+      <input
+        #slider
+        id="engine-strength"
+        type="range"
+        min="1"
+        [max]="levels.length"
+        [value]="strength()"
+        [style.--fill]="((strength() - 1) / (levels.length - 1)) * 100 + '%'"
+        [attr.aria-label]="'Level (1–10)' | t"
+        [attr.aria-valuetext]="level.value + ' – ' + (level.name | t)"
+        aria-describedby="engine-strength-description"
+        (input)="strength.set(+slider.value)"
+      />
+    </div>
+    <div class="scale" aria-hidden="true">
+      <span>1 · {{ 'easy' | t }}</span>
+      <span>{{ 'Level {level}' | t: { level: level.value } }}</span>
+      <span>{{ 'strong' | t }} · 10</span>
+    </div>
+    <p id="engine-strength-description">{{ level.description | t }}</p>
   `,
   styles: `
     :host {
       display: block;
     }
 
-    select {
-      width: 100%;
-      display: block;
-      margin: 8px auto;
-      padding: 15px 8px;
-      border: none;
-      background-image: linear-gradient(to right, #190a059a 10%, #ffffff3c 100%);
-      background-color: transparent;
-      background-size: 200% auto;
-      color: rgba(255, 255, 255, 0.781);
-      box-shadow: 0 0 5px #000000;
-      font-size: 16px;
-      font-weight: bold;
-      text-align: center;
-      transition: 0.5s;
-      cursor: pointer;
-    }
-
-    select:hover {
-      background-position: right center;
-      color: #fefefe;
-      text-shadow: 0 0 5px #000000;
-      box-shadow: 0 0 15px #ffffff;
-    }
-
-    select:focus-visible {
-      outline: 2px solid var(--text);
-      outline-offset: 3px;
-    }
-
     p {
-      /* Room for two lines, so that the dialog does not jump between levels. */
       margin: 0;
       font-size: 14px;
       line-height: 1.5;
     }
 
-    .engine-strength-label {
-      margin-top: 32px;
+    .name {
+      color: var(--accent);
+      font: 400 22px/1.3 Georgia, serif;
+      text-shadow: 0 0 9px color-mix(in srgb, var(--accent) 55%, transparent);
+    }
+
+    .slider {
+      position: relative;
+      margin: 12px 0;
+    }
+
+    // One dot per level; the inset puts the outer ones where the thumb stops.
+    .ticks {
+      position: absolute;
+      inset: 0 5px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+
+      i {
+        width: 4px;
+        height: 4px;
+        border-radius: 50%;
+        background: #ffffff55;
+      }
+    }
+
+    input {
+      position: relative;
+      display: block;
+      appearance: none;
+      width: 100%;
+      height: 28px;
+      margin: 0;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    input:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 4px;
+    }
+
+    // The browser-specific selectors must not be combined: an unknown one drops the whole rule.
+    input::-webkit-slider-runnable-track {
+      height: 2px;
+      background: linear-gradient(90deg, var(--accent) var(--fill), #ffffff26 var(--fill));
+    }
+
+    input::-webkit-slider-thumb {
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      margin-top: -6px;
+      box-sizing: border-box;
+      border: 1px solid var(--accent);
+      background: var(--surface);
+      box-shadow: 0 0 12px var(--accent), inset 0 0 6px var(--accent);
+      transform: rotate(45deg);
+    }
+
+    input::-moz-range-track {
+      height: 2px;
+      background: #ffffff26;
+    }
+
+    input::-moz-range-progress {
+      height: 2px;
+      background: var(--accent);
+    }
+
+    input::-moz-range-thumb {
+      width: 14px;
+      height: 14px;
+      box-sizing: border-box;
+      border: 1px solid var(--accent);
+      border-radius: 0;
+      background: var(--surface);
+      box-shadow: 0 0 12px var(--accent), inset 0 0 6px var(--accent);
+      transform: rotate(45deg);
+    }
+
+    .scale {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      color: var(--secondary);
+      font-size: 12px;
     }
   `,
 })

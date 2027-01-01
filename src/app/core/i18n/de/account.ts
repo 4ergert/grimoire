@@ -8,12 +8,13 @@ export const DE_ACCOUNT: Record<string, string> = {
     'Bitte bestätige deine E-Mail-Adresse über den Link in deinem Posteingang.',
   'Resend verification email': 'Bestätigungs-E-Mail erneut senden',
   'I have verified': 'Ich habe bestätigt',
-  'Create': 'Erstellen',
   'Repertoire': 'Repertoire',
   'Play against Stockfish': 'Gegen Stockfish spielen',
   'Home': 'Startseite',
   'Board': 'Brett',
   'Your area': 'Dein Bereich',
+  'Collapse sidebar': 'Seitenleiste einklappen',
+  'Expand sidebar': 'Seitenleiste ausklappen',
   'Train your repertoire': 'Trainiere dein Repertoire',
   'Every opening starts with a plan.': 'Jede Eröffnung beginnt mit einem Plan.',
   'Create your variations and train them move by move.':
@@ -46,8 +47,12 @@ export const DE_ACCOUNT: Record<string, string> = {
     'Bitte lies die {terms}, bevor du dein Konto erstellst.',
   'guest': 'Gast',
   'About': 'Über',
-  'Grimoire is a browser-based chess app for analysis, play and opening practice. You can play against Stockfish at several strength levels or analyze positions, save games as PGN to your own repertoire, replay them, and drill them in randomized training rounds. The interface is available in German and English. Built with Angular, TypeScript, chess.js and Stockfish.js, using Firebase for accounts and storage. The engine runs entirely in the browser, and a guest mode works without an account.':
-    'Grimoire ist eine browserbasierte Schach-Anwendung zum Analysieren, Spielen und Üben von Eröffnungen. Man spielt gegen Stockfish in mehreren Stärkestufen oder lässt Stellungen analysieren, speichert Partien als PGN in einem eigenen Repertoire, spielt sie nach und trainiert sie in Ordnern als zufällige Übungsrunden. Die Oberfläche gibt es auf Deutsch und Englisch. Gebaut mit Angular, TypeScript, chess.js und Stockfish.js, mit Firebase für Konten und Datenspeicherung. Die Engine läuft komplett lokal im Browser, und ein Gastmodus funktioniert ohne Konto.',
+  'From now on, start on the home page': 'Beim Start künftig die Startseite anzeigen',
+  'Your spellbook of openings': 'Dein Zauberbuch der Eröffnungen',
+  'Mages collected their formulas in a grimoire. Yours holds your openings: every variation you have played, checked and found good. Open it and practise until the move comes by itself.':
+    'In einem Grimoire sammelten Magier ihre Formeln. In deinem stehen deine Eröffnungen: jede Variante, die du gespielt, geprüft und für gut befunden hast. Schlag es auf und übe, bis der Zug von selbst kommt.',
+  'You can also play against Stockfish. Without an account you can practise the example repertoire. Built with Angular, TypeScript, chess.js, Stockfish.js and Firebase.':
+    'Du kannst auch gegen Stockfish spielen. Ohne Konto lässt sich das Beispiel-Repertoire üben. Gebaut mit Angular, TypeScript, chess.js, Stockfish.js und Firebase.',
   'Already have an account?': 'Du hast bereits ein Konto?',
   "Don't have an account?": 'Du hast noch kein Konto?',
   'Your username could not be loaded. Please try signing in again.':

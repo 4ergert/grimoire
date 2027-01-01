@@ -5,6 +5,11 @@
       <h1>Grimoire</h1>
       <p>CHESS REPERTOIRE</p>
     </div>
+    @let toggleLabel = collapsed() ? ('Expand sidebar' | t) : ('Collapse sidebar' | t);
+    <button class="sidebar_toggle" type="button" [attr.aria-label]="toggleLabel" [title]="toggleLabel"
+      (click)="toggleSidebar()">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6" /></svg>
+    </button>
   </div>
 
   <!-- On phones the top bar with the switcher is hidden. -->
@@ -23,18 +28,11 @@
       <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19V5a2 2 0 012-2h12v14H7a2 2 0 000 4h12" /></svg>
       <span>{{ 'Repertoire' | t }}</span>
     </a>
-    @if (workspace.board()) {
     <a class="nav_item board_link" routerLink="/play" [class.active]="onBoard()"
       [attr.aria-current]="onBoard() ? 'page' : null" [title]="'Board' | t">
       <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM4 12h16M12 4v16" /></svg>
       <span>{{ 'Board' | t }}</span>
     </a>
-    }
-    <button class="nav_item create" type="button" [title]="'Create' | t" [disabled]="workspace.pending()"
-      (click)="workspace.startPlaying()">
-      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>
-      <span>{{ 'Create' | t }}</span>
-    </button>
     <a class="nav_item stockfish" routerLink="/engine" [class.active]="path() === '/engine'"
       [attr.aria-current]="path() === '/engine' ? 'page' : null"
       [attr.aria-label]="'Play against Stockfish' | t" [title]="'Play against Stockfish' | t">

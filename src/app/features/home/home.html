@@ -9,7 +9,8 @@
   <p class="kicker">{{ 'Train your repertoire' | t }}</p>
   <h2 id="hero-title">{{ 'Create your variations and train them move by move.' | t }}</h2>
   <p>{{ 'Every opening starts with a plan.' | t }}</p>
-  <button class="hero_button" type="button" [disabled]="workspace.pending()" (click)="workspace.openLibrary()">
+  <button glow-button class="hero_button" type="button" [disabled]="workspace.pending()"
+    (click)="workspace.openLibrary()">
     {{ 'Open repertoire' | t }} <span aria-hidden="true">→</span>
   </button>
 </section>

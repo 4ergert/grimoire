@@ -32,7 +32,7 @@ describe('AboutDialog', () => {
 
     expect(dialog.open).toBe(true);
     expect(element.querySelector('h2')?.textContent).toBe('About');
-    expect(dialog.textContent).toContain('Grimoire is a browser-based chess app');
+    expect(dialog.textContent).toContain('Your spellbook of openings');
   });
 
   it('shows the German text when the language is German', async () => {
@@ -42,7 +42,7 @@ describe('AboutDialog', () => {
 
     expect(element.querySelector('h2')?.textContent).toBe('Über');
     expect(element.querySelector('dialog')?.textContent).toContain(
-      'Grimoire ist eine browserbasierte Schach-Anwendung',
+      'Dein Zauberbuch der Eröffnungen',
     );
   });
 

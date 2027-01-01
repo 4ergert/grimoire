@@ -1,6 +1,6 @@
 @use 'styles/fonts';
 
-// How far the frame lines of the home page button reach. Registered, so that it can be animated.
+// How far the frame lines of the glow button reach. Registered, so that it can be animated.
 @property --line-end {
   syntax: '<percentage>';
   inherits: false;

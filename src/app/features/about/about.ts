@@ -1,6 +1,7 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { AboutText } from '../../shared/about-text/about-text';
 import { TranslatePipe } from '../../core/i18n/translate-pipe';
+import { StartPage } from '../../core/services/start-page';
 
 /** About page of the signed-in app. */
 @Component({
@@ -9,9 +10,12 @@ import { TranslatePipe } from '../../core/i18n/translate-pipe';
   template: `
     <section aria-labelledby="about-title">
       <header>
-        <h2 id="about-title">{{ 'About' | t }}</h2>
       </header>
       <app-about-text />
+      <label class="start_page">
+        <input #box type="checkbox" [checked]="startPage.atHome()" (change)="startPage.setAtHome(box.checked)" />
+        {{ 'From now on, start on the home page' | t }}
+      </label>
     </section>
   `,
   styles: `
@@ -36,6 +40,25 @@ import { TranslatePipe } from '../../core/i18n/translate-pipe';
     app-about-text {
       max-width: 60ch;
     }
+
+    .start_page {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      width: fit-content;
+      margin-top: 32px;
+      cursor: pointer;
+
+      input {
+        width: 18px;
+        height: 18px;
+        margin: 0;
+        accent-color: var(--accent);
+        cursor: pointer;
+      }
+    }
   `,
 })
-export class About {}
+export class About {
+  readonly startPage = inject(StartPage);
+}

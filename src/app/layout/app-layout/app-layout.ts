@@ -1,8 +1,9 @@
-import { Component, DestroyRef, computed, inject } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { Auth } from '../../core/auth/auth';
+import { StartPage } from '../../core/services/start-page';
 import { Workspace } from '../../core/services/workspace';
 import { Home } from '../../features/home/home';
 import { PlayGround } from '../../features/board/play-ground/play-ground';
@@ -16,6 +17,8 @@ const TITLES: Partial<Record<string, string>> = {
   '/about': 'About',
   '/settings': 'Settings',
 };
+
+const COLLAPSED_KEY = 'grimoire.sidebarCollapsed';
 
 /**
  * Frame of the signed-in app: sidebar navigation around the current page. The board is kept
@@ -36,7 +39,7 @@ const TITLES: Partial<Record<string, string>> = {
   ],
   templateUrl: './app-layout.html',
   styleUrl: './app-layout.scss',
-  host: { '[class.on-board]': 'onBoard()' },
+  host: { '[class.on-board]': 'onBoard()', '[class.collapsed]': 'collapsed()' },
 })
 export class AppLayout {
   readonly auth = inject(Auth);
@@ -64,8 +67,39 @@ export class AppLayout {
     () => this.auth.emailVerified() || ['/about', '/settings'].includes(this.path()),
   );
 
+  /** Whether the sidebar only shows its icons; has no effect on phones. */
+  readonly collapsed = signal(restoreCollapsed());
+  private readonly startPage = inject(StartPage);
+
   constructor() {
     // A board must not outlive the session it was opened in.
     inject(DestroyRef).onDestroy(() => this.workspace.closeBoard());
+    // Only once per sign-in, and after the verification that unverified users do on the home page.
+    const greet = effect(() => {
+      if (!this.auth.emailVerified()) return;
+      greet.destroy();
+      untracked(() => {
+        if (!this.startPage.atHome() && this.path() === '/') {
+          this.router.navigateByUrl('/about', { replaceUrl: true });
+        }
+      });
+    });
+  }
+
+  toggleSidebar(): void {
+    this.collapsed.update((collapsed) => !collapsed);
+    try {
+      localStorage.setItem(COLLAPSED_KEY, String(this.collapsed()));
+    } catch {
+      // Storage can be unavailable (private mode); the choice then lasts for this session only.
+    }
+  }
+}
+
+function restoreCollapsed(): boolean {
+  try {
+    return localStorage.getItem(COLLAPSED_KEY) === 'true';
+  } catch {
+    return false;
   }
 }
