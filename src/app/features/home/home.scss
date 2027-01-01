@@ -41,12 +41,39 @@
   padding: 13px 20px;
   border: 0;
   border-radius: 5px;
-  background: var(--accent);
-  color: var(--primary);
+  background: transparent;
+  color: var(--accent);
+  text-shadow: 0 0 0 var(--accent);
   font: inherit;
   font-size: 14px;
   font-weight: 700;
   cursor: pointer;
+
+  position: relative;
+  transition: text-shadow 0.4s ease;
+
+  &:hover {
+    text-shadow: 0 0 11px var(--accent);
+  }
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    padding: 1px;
+    border-radius: inherit;
+    background: linear-gradient(23deg, var(--accent), transparent var(--line-end));
+    // lässt nur den 1px-Rand stehen
+    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    mask-composite: exclude;
+
+    transition: --line-end 0.3s ease;
+  }
+
+  &:hover:not(:disabled)::before,
+  &:focus-visible::before {
+    --line-end: 70%;
+  }
 
   span {
     margin-left: 24px;
