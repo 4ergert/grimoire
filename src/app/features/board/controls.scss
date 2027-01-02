@@ -2,15 +2,10 @@
   display: block;
 }
 
-.game-toolbar,
-.promotion {
+.game-toolbar {
   display: flex;
   justify-content: space-between;
   color: var(--text);
-}
-
-.promotion {
-  padding-bottom: 16px;
 }
 
 .training-panel {

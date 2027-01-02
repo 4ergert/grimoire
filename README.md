@@ -359,7 +359,8 @@ color picker. Both light squares share one color, and so do both dark squares.
 Custom colors are opaque `#rrggbb` values, remembered separately from the
 selected theme.
 
-Promotion offers queen, rook, bishop, and knight. Cancel returns to the board
+Promotion shows queen, rook, bishop, and knight in a circle over the board.
+Cancel or the Escape key returns to the board
 without making the promotion move. Piece movement is animated, including both
 pieces during castling; moves made by dragging are not animated a second time.
 

@@ -90,15 +90,16 @@
     [targets]="mode() === 'play' || isTraining ? legalTargets() : []" [hint]="training()?.hintSquare() ?? null"
     [disabled]="promotion() !== null || engineTurn() || choosingEngineSide()"
     [evaluation]="stockfishPanel()?.barEvaluation() ?? null"
-    [evaluationLabel]="stockfishPanel()?.barEvaluationLabel() ?? ''" (squareSelected)="select($event)" />
+    [evaluationLabel]="stockfishPanel()?.barEvaluationLabel() ?? ''" (squareSelected)="select($event)">
+    @if (promotion(); as move) {
+    <app-promotion-controls [square]="move.to" (choose)="promote($event)" (cancel)="promotion.set(null)" />
+    }
+  </app-chess-board>
 </ng-template>
 
 <ng-template #boardNotices>
   @if (loadError(); as error) {
   <p role="alert">{{ error | t }}</p>
-  }
-  @if (promotion(); as move) {
-  <app-promotion-controls [square]="move.to" (choose)="promote($event)" (cancel)="promotion.set(null)" />
   }
   @if (engineError(); as error) {
   <p role="alert">{{ error | t }}</p>

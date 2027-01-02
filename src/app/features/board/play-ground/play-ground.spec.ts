@@ -575,6 +575,21 @@ describe('PlayGround', () => {
     expect(component.moveHistory()[0].white).toBe('a8=N');
   });
 
+  it('should show the pieces of the promoting side on the board and cancel with Escape', async () => {
+    position('7k/8/8/8/8/8/p7/7K b - - 0 1');
+    move('a2', 'a1');
+    await fixture.whenStable();
+    const element: HTMLElement = fixture.nativeElement;
+    expect(element.querySelector('app-chess-board .promotion img')?.getAttribute('src')).toBe(
+      '/img/chess-pieces/black-queen.svg',
+    );
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await fixture.whenStable();
+    expect(component.promotion()).toBeNull();
+    expect(element.querySelector('.promotion')).toBeNull();
+    expect(component.moveHistory()).toEqual([]);
+  });
+
   it('should report checkmate, stop play and restart', () => {
     move('f2', 'f3');
     move('e7', 'e5');
